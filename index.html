@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f9d8a">
+  <title>Agenda Familiar</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="login.css">
+  <script src="tema.js"></script>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Agenda">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body class="tela-login">
+
+  <main class="caixa-login cartao">
+    <h1 class="logo-grande">📅 Agenda Familiar</h1>
+    <p class="subtitulo">Carregando...</p>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+  <script src="supabase-client.js"></script>
+  <script>
+    // Se estiver logado vai para a agenda; se não, vai para o login.
+    clienteSupabase.auth.getSession().then(({ data }) => {
+      window.location.href = data.session ? "agenda.html" : "login.html";
+    });
+  </script>
+  <script src="pwa.js"></script>
+</body>
+</html>

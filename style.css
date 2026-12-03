@@ -1,0 +1,174 @@
+/* ==========================================================
+   style.css — Estilos GERAIS (cores, botões, campos)
+   Para mudar a aparência do app inteiro, altere o bloco :root
+   ========================================================== */
+
+:root {
+  /* ---- CORES PRINCIPAIS (altere aqui!) ---- */
+  --cor-principal: #0f9d8a;
+  --cor-principal-escura: #0b7a6b;
+  --cor-principal-clara: #e0f5f2;
+
+  /* ---- FUNDOS E TEXTOS ---- */
+  --fundo: #f6f8fa;
+  --superficie: #ffffff;
+  --texto: #1f2937;
+  --texto-suave: #6b7280;
+  --borda: #e5e7eb;
+
+  /* ---- CORES ESPECIAIS ---- */
+  --perigo: #dc2626;
+  --pontos: #d97706;
+  --pontos-fundo: #fef3c7;
+
+  /* ---- COR DE CADA CATEGORIA ---- */
+  --cat-familia: #ec4899;
+  --cat-trabalho: #3b82f6;
+  --cat-escola: #8b5cf6;
+  --cat-medico: #ef4444;
+  --cat-compras: #f97316;
+  --cat-contas: #eab308;
+  --cat-lazer: #22c55e;
+  --cat-outros: #6b7280;
+
+  /* ---- FORMATO ---- */
+  --raio: 14px;
+  --sombra: 0 2px 8px rgba(0, 0, 0, 0.08);
+  --fonte: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+
+  /* Modo escuro AUTOMÁTICO: se o aparelho estiver no escuro,
+   a não ser que a pessoa tenha escolhido o modo claro no botão */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema="claro"]) {
+    color-scheme: dark;
+    --cor-principal-clara: #12403a;
+    --fundo: #0f1419;
+    --superficie: #1a2027;
+    --texto: #e5e7eb;
+    --texto-suave: #9ca3af;
+    --borda: #2d3640;
+    --pontos-fundo: #3d2e0a;
+    --sombra: 0 2px 8px rgba(0, 0, 0, 0.4);
+  }
+}
+
+/* Modo escuro ESCOLHIDO pelo botão */
+:root[data-tema="escuro"] {
+  color-scheme: dark;
+  --cor-principal-clara: #12403a;
+  --fundo: #0f1419;
+  --superficie: #1a2027;
+  --texto: #e5e7eb;
+  --texto-suave: #9ca3af;
+  --borda: #2d3640;
+  --pontos-fundo: #3d2e0a;
+  --sombra: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+
+
+/* ---- Reset: tira margens "automáticas" diferentes de cada navegador ---- */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--fonte);
+  background: var(--fundo);
+  color: var(--texto);
+  line-height: 1.5;
+  font-size: 16px;
+}
+
+/* ---- Cores das categorias (usadas em cartões e bolinhas) ---- */
+.cat-familia { --cor-categoria: var(--cat-familia); }
+.cat-trabalho { --cor-categoria: var(--cat-trabalho); }
+.cat-escola { --cor-categoria: var(--cat-escola); }
+.cat-medico { --cor-categoria: var(--cat-medico); }
+.cat-compras { --cor-categoria: var(--cat-compras); }
+.cat-contas { --cor-categoria: var(--cat-contas); }
+.cat-lazer { --cor-categoria: var(--cat-lazer); }
+.cat-outros { --cor-categoria: var(--cat-outros); }
+
+/* ---- Cartão (caixa branca com sombra) ---- */
+.cartao {
+  background: var(--superficie);
+  border-radius: var(--raio);
+  box-shadow: var(--sombra);
+  padding: 16px;
+}
+
+/* ---- Botões ---- */
+.btn {
+  font: inherit;
+  font-weight: 600;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 20px;
+  min-height: 48px; /* tamanho bom para o dedo */
+  cursor: pointer;
+}
+.btn-primario { background: var(--cor-principal); color: #fff; }
+.btn-primario:hover { background: var(--cor-principal-escura); }
+.btn-secundario { background: var(--cor-principal-clara); color: var(--cor-principal); }
+.btn-perigo { background: transparent; color: var(--perigo); }
+.btn-pequeno { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+.btn-grande { width: 100%; }
+
+/* ---- Campos de formulário ---- */
+.campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.campo label { font-weight: 600; font-size: 14px; }
+.campo input,
+.campo select,
+.campo textarea {
+  font: inherit;
+  color: var(--texto);
+  background: var(--fundo);
+  border: 1.5px solid var(--borda);
+  border-radius: 10px;
+  padding: 12px;
+  min-height: 48px;
+}
+.campo input:focus,
+.campo select:focus,
+.campo textarea:focus {
+  outline: none;
+  border-color: var(--cor-principal);
+}
+.campo textarea { resize: vertical; min-height: 80px; }
+/* Garante que o atributo "hidden" sempre esconda o elemento */
+[hidden] {
+  display: none !important;
+}
+/* ==========================================================
+   RODADA VISUAL — acessibilidade e botões
+   ========================================================== */
+
+/* Contorno bem visível ao navegar pelo teclado (Tab) */
+:focus-visible {
+  outline: 3px solid var(--cor-principal);
+  outline-offset: 2px;
+}
+
+/* Botão vermelho cheio (usado em confirmações perigosas, como excluir) */
+.btn-perigo-cheio { background: var(--perigo); color: #fff; }
+/* ==========================================================
+   PWA — faixa "sem internet"
+   ========================================================== */
+
+.faixa-offline {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 70;
+  background: #b45309;
+  color: #fff;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 6px 12px;
+}

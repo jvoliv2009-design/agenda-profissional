@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f9d8a">
+  <title>Entrar — Agenda Profissional</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="login.css">
+  <script src="tema.js"></script>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Agenda">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body class="tela-login">
+
+  <main class="caixa-login cartao">
+    <h1 class="logo-grande">📅 Agenda Profissional</h1>
+    <p class="subtitulo">Seja bem-vindo(a)! Entre para acessar a sua agenda.</p>
+
+    <p id="mensagem" hidden></p>
+
+    <form id="form-login">
+      <div class="campo">
+        <label for="email">E-mail</label>
+        <input type="email" id="email" placeholder="voce@email.com" autocomplete="email" required>
+      </div>
+
+      <div class="campo">
+        <label for="senha">Senha</label>
+        <input type="password" id="senha" placeholder="Sua senha" autocomplete="current-password" required>
+      </div>
+
+      <button class="btn btn-primario btn-grande" type="submit">Entrar</button>
+    </form>
+
+    <div class="links-login">
+      <a href="recuperar.html">Esqueci minha senha</a>
+      <a href="cadrastro.html">Ainda não tenho conta — Criar conta</a>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+  <script src="supabase-client.js"></script>
+  <script src="auth.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f9d8a">
+  <title>Sua família — Agenda Profissional</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="login.css">
+  <script src="tema.js"></script>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Agenda">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body class="tela-login">
+
+  <main class="caixa-login cartao">
+    <h1 class="logo-grande">👨‍👩‍👧 Sua família</h1>
+    <p class="subtitulo">Para usar a agenda, crie uma família ou entre em uma.</p>
+
+    <p id="mensagem" hidden></p>
+
+    <!-- Criar uma família nova -->
+    <form id="form-criar-familia">
+      <div class="campo">
+        <label for="nome-familia">Criar uma família nova</label>
+        <input type="text" id="nome-familia" placeholder="Ex.: Família Oliveira" maxlength="60" required>
+      </div>
+      <button class="btn btn-primario btn-grande" type="submit">Criar família</button>
+    </form>
+
+    <p class="divisor"><span>ou</span></p>
+
+    <!-- Entrar com um código -->
+    <form id="form-entrar-familia">
+      <div class="campo">
+        <label for="codigo-familia">Entrar com um código de convite</label>
+        <input type="text" id="codigo-familia" class="codigo-input" placeholder="ABC123XY"
+               maxlength="12" autocomplete="off" autocapitalize="characters" required>
+      </div>
+      <button class="btn btn-secundario btn-grande" type="submit">Entrar na família</button>
+    </form>
+
+    <div class="links-login">
+      <button class="btn btn-perigo btn-pequeno" id="btn-sair" type="button">Sair da conta</button>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+  <script src="supabase-client.js"></script>
+  <script src="auth.js"></script>
+  <script src="database.js"></script>
+  <script src="familia.Js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>

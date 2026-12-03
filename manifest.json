@@ -1,0 +1,32 @@
+{
+  "id": "./",
+  "name": "Agenda Profissional",
+  "short_name": "Agenda",
+  "description": "A agenda compartilhada do seu grupo, com tarefas, ranking do mês e avisos.",
+  "lang": "pt-BR",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f9d8a",
+  "theme_color": "#0f9d8a",
+  "icons":[
+    {
+      "src": "assets/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

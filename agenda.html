@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0f9d8a">
+  <title>Agenda Familiar</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="agenda.css">
+  <script src="tema.js"></script>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Agenda">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head>
+<body>
+
+  <!-- ===== CABEÇALHO ===== -->
+  <header class="topo">
+    <div class="topo-conteudo">
+      <h1 class="logo">📅 Agenda Familiar</h1>
+
+      <div class="usuario">
+        <span class="pontos-total" id="pontos-total" title="Seus pontos">⭐ 0</span>
+
+        <button class="btn-icone btn-sino" id="btn-sino" type="button" data-visao="avisos"
+                title="Avisos" aria-label="Avisos">🔔<span class="sino-contador" id="sino-contador" hidden>0</span></button>
+
+        <!-- Menu da conta: abre ao tocar no avatar -->
+        <div class="menu-usuario">
+          <button class="avatar-botao" id="btn-menu-usuario" type="button"
+                  aria-haspopup="true" aria-expanded="false" aria-controls="menu-usuario"
+                  aria-label="Menu da conta">
+            <span class="avatar" id="avatar">?</span>
+            <span class="status-conexao" id="status-conexao" title="Conectando..."></span>
+          </button>
+
+          <div class="menu-painel" id="menu-usuario" hidden>
+            <div class="menu-cabecalho">
+              <strong id="nome-usuario"></strong>
+              <small id="funcao-usuario"></small>
+            </div>
+
+            <button class="menu-item" id="btn-tema" type="button">🌙 Modo escuro</button>
+
+            <div class="menu-grupo">
+              <p class="menu-grupo-titulo">Tamanho do texto</p>
+              <div class="seletor-fonte">
+                <button type="button" data-fonte="normal" aria-label="Texto normal">A</button>
+                <button type="button" data-fonte="grande" aria-label="Texto grande">A+</button>
+                <button type="button" data-fonte="extra" aria-label="Texto extra grande">A++</button>
+              </div>
+            </div>
+
+            <p class="menu-conexao" id="texto-conexao">● Conectando...</p>
+                        <button class="menu-item" id="btn-instalar" type="button" hidden>📲 Instalar aplicativo</button>
+            <button class="menu-item perigo" id="btn-sair" type="button">🚪 Sair da conta</button>
+
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <nav class="abas">
+      <button class="aba ativa" data-visao="inicio">🏠 Início</button>
+      <button class="aba" data-visao="mes">Mês</button>
+      <button class="aba" data-visao="semana">Semana</button>
+      <button class="aba" data-visao="dia">Dia</button>
+      <button class="aba" data-visao="proximos">Próximos</button>
+      <button class="aba" data-visao="pontos">🏆 Pontos</button>
+      <button class="aba" data-visao="avisos">🔔 Avisos</button>
+    </nav>
+
+    <!-- Barra de busca -->
+    <div class="busca-barra">
+      <div class="busca-campo">
+        <span aria-hidden="true">🔍</span>
+        <input type="search" id="campo-busca" placeholder="Buscar tarefas, locais, pessoas..."
+               autocomplete="off" maxlength="60" aria-label="Buscar">
+      </div>
+      <select id="filtro-status" aria-label="Filtrar por situação">
+        <option value="todas">Todas</option>
+        <option value="pendentes">Pendentes</option>
+        <option value="concluidas">Concluídas</option>
+      </select>
+    </div>
+  </header>
+
+  <!-- ===== CONTEÚDO ===== -->
+  <main class="conteudo">
+
+    <section class="calendario cartao">
+      <div class="calendario-topo">
+        <button class="seta" id="btn-anterior" aria-label="Anterior">‹</button>
+        <h2 id="titulo-periodo"></h2>
+        <button class="seta" id="btn-proximo" aria-label="Próximo">›</button>
+        <button class="btn btn-secundario btn-pequeno" id="btn-hoje">Hoje</button>
+      </div>
+      <div id="visao-conteudo"></div>
+    </section>
+
+    <aside class="lateral">
+
+      <section class="cartao">
+        <h2>Próximos compromissos</h2>
+        <div id="lista-proximos"></div>
+      </section>
+
+      <section class="cartao" id="cartao-familia">
+        <h2 id="nome-familia">👨‍👩‍👧 Família</h2>
+
+        <div class="codigo-convite" id="bloco-codigo" hidden>
+          <div><small>Código de convite</small><br><strong id="codigo-convite">--------</strong></div>
+          <button class="btn btn-secundario btn-pequeno" id="btn-copiar-codigo">Copiar</button>
+        </div>
+
+        <h3>Membros</h3>
+        <ul class="membros" id="lista-membros"></ul>
+
+        <div class="acoes-familia" id="acoes-admin" hidden>
+          <button class="btn btn-secundario btn-pequeno" id="btn-novo-codigo">Novo código</button>
+          <button class="btn btn-secundario btn-pequeno" id="btn-renomear">Renomear</button>
+        </div>
+        <button class="btn btn-perigo btn-pequeno" id="btn-sair-familia">Sair da família</button>
+
+        <h3>🏆 Ranking de pontos</h3>
+        <ol class="ranking" id="ranking"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <!-- ===== MENU DE BAIXO (celular) ===== -->
+  <nav class="menu-celular">
+    <button data-visao="inicio"><span>🏠</span>Início</button>
+    <button data-visao="mes"><span>🗓️</span>Agenda</button>
+    <button data-visao="avisos"><span>🔔</span>Avisos</button>
+    <button data-visao="pontos"><span>🏆</span>Pontos</button>
+    <button data-rolar="cartao-familia"><span>👨‍👩‍👧</span>Família</button>
+  </nav>
+
+  <!-- ===== BOTÃO "+" ===== -->
+  <button class="botao-flutuante" id="btn-novo" aria-label="Novo evento">+</button>
+
+  <!-- ===== FORMULÁRIO DE EVENTO (MODAL) ===== -->
+  <dialog class="modal" id="modal-evento">
+    <form id="form-evento">
+      <h2 id="titulo-modal">Novo evento</h2>
+
+      <div class="campo">
+        <label for="titulo">Título</label>
+        <input type="text" id="titulo" placeholder="Ex.: Reunião de pais" maxlength="100" required>
+      </div>
+
+      <div class="linha-dupla">
+        <div class="campo">
+          <label for="data">Data</label>
+          <input type="date" id="data" required>
+        </div>
+        <div class="campo">
+          <label for="hora">Horário</label>
+          <input type="time" id="hora">
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="local">Local</label>
+        <input type="text" id="local" placeholder="Ex.: Escola Municipal" maxlength="150">
+      </div>
+
+      <div class="linha-dupla">
+        <div class="campo">
+          <label for="categoria">Categoria</label>
+          <select id="categoria"></select>
+        </div>
+        <div class="campo">
+          <label for="prioridade">Prioridade</label>
+          <select id="prioridade"></select>
+        </div>
+      </div>
+
+      <div class="campo">
+        <label for="pontos">Pontos ao concluir ⭐</label>
+        <input type="number" id="pontos" min="0" max="1000" value="0">
+        <div class="atalhos-pontos" id="atalhos-pontos"></div>
+        <small class="dica" id="dica-pontos" hidden>Só administradores definem os pontos.</small>
+      </div>
+
+      <div class="campo">
+        <label for="descricao">Descrição</label>
+        <textarea id="descricao" placeholder="Detalhes (opcional)" maxlength="500"></textarea>
+      </div>
+
+      <p class="erro" id="erro-form" hidden></p>
+
+      <div class="modal-botoes">
+        <button class="btn btn-secundario" type="button" id="btn-cancelar">Cancelar</button>
+        <button class="btn btn-primario" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== JANELA DE CONFIRMAÇÃO / PERGUNTA ===== -->
+  <dialog class="modal modal-pequeno" id="dialogo">
+    <form id="form-dialogo">
+      <h2 id="dialogo-titulo"></h2>
+      <p id="dialogo-mensagem"></p>
+
+      <div class="campo" id="dialogo-bloco-campo" hidden>
+        <label for="dialogo-campo" id="dialogo-rotulo"></label>
+        <input type="text" id="dialogo-campo" maxlength="60" autocomplete="off">
+      </div>
+
+      <div class="modal-botoes">
+        <button class="btn btn-secundario" type="button" id="dialogo-cancelar">Cancelar</button>
+        <button class="btn btn-primario" type="submit" id="dialogo-ok">OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== AVISOS (toasts) ===== -->
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <!-- ===== SCRIPTS: a ORDEM importa! ===== -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" crossorigin="anonymous"></script>
+  <script src="supabase-client.js"></script>
+  <script src="config.JS"></script>
+  <script src="app.JS"></script>
+  <script src="auth.js"></script>
+  <script src="database.js"></script>
+  <script src="familia-painel.JS"></script>
+  <script src="tempo-real.js"></script>
+  <script src="notificaçoes.js"></script>
+  <script src="interfaçe.js"></script>
+  <script src="fechamento.js"></script>
+  <script src="agenda.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>
