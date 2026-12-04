@@ -1,12 +1,12 @@
 /* ==========================================================
-   fechamento.js — Pontos do mês: aviso do último dia,
+   fechamento.js — Ranking do mês: aviso do último dia,
    mensagem do campeão e virada de mês
    ========================================================== */
 
 const FUSO_DA_FAMILIA = "America/Sao_Paulo"; // o mesmo usado nas funções do banco
 
 let mesVigente = null; // o mês que o app "acha" que é agora, ex.: "2026-10"
-let fechamentos = [];  // histórico: { mes, usuarioId, nome, pontos, posicao }
+let fechamentos = [];  // histórico: { mes, usuarioId, nome, tarefas, posicao }
 
 // ---------- DATAS NO FUSO DA FAMÍLIA ----------
 
@@ -19,7 +19,7 @@ function mesAtualDaFamilia() {
   return dataNoFuso(new Date()).slice(0, 7); // "2026-10"
 }
 
-// Em que mês (no fuso da família) caiu este instante? Ex.: o "concluidoEm" de um evento
+// Em que mês (no fuso da família) caiu este instante? Ex.: o "concluidoEm" de uma tarefa
 function mesDoMomento(instante) {
   return dataNoFuso(new Date(instante)).slice(0, 7);
 }
@@ -33,6 +33,10 @@ function nomeDoMes(mes) {
 function diasParaFecharMes() {
   const [ano, mes, dia] = dataNoFuso(new Date()).split("-").map(Number);
   return new Date(ano, mes, 0).getDate() - dia;
+}
+
+function textoTarefas(n) {
+  return `${n} ${n === 1 ? "tarefa" : "tarefas"}`;
 }
 
 // ---------- CARREGAR ----------
@@ -50,18 +54,18 @@ function textoDoFechamento(mes) {
 
   let texto;
   if (vencedores.length === 1) {
-    texto = `🏆 ${vencedores[0].nome} foi a pessoa com mais pontos, com ${vencedores[0].pontos} pontos!`;
+    texto = `🏆 ${vencedores[0].nome} foi a pessoa que mais concluiu tarefas: ${textoTarefas(vencedores[0].tarefas)}! Parabéns!`;
   } else {
-    texto = `🏆 Empate! ${vencedores.map((v) => v.nome).join(" e ")} fizeram ${vencedores[0].pontos} pontos cada.`;
+    texto = `🏆 Empate! ${vencedores.map((v) => v.nome).join(" e ")} concluíram ${textoTarefas(vencedores[0].tarefas)} cada. Parabéns!`;
   }
 
   const outros = linhas
     .filter((l) => l.posicao > 1)
     .slice(0, 4)
-    .map((l) => `${l.posicao}º ${l.nome}: ${l.pontos} pts`);
+    .map((l) => `${l.posicao}º ${l.nome}: ${textoTarefas(l.tarefas)}`);
   if (outros.length > 0) texto += "\n\n" + outros.join("\n");
 
-  texto += "\n\nOs pontos foram zerados. Começa um novo mês!";
+  texto += "\n\nO ranking recomeçou do zero. Um ótimo novo mês para todos!";
   return texto;
 }
 
@@ -112,13 +116,13 @@ function avisarUltimoDia() {
 
   const primeiro = estado.ranking[0];
   const segundo = estado.ranking[1];
-  let corpo = "Amanhã os pontos zeram e começa um novo mês.";
+  let corpo = "Amanhã o ranking recomeça do zero, com um novo mês pela frente.";
 
-  if (primeiro && primeiro.pontos > 0) {
-    if (segundo && segundo.pontos === primeiro.pontos) {
-      corpo = `Empate na liderança: ${primeiro.nome} e ${segundo.nome}, com ${primeiro.pontos} pontos. Amanhã os pontos zeram.`;
+  if (primeiro && primeiro.tarefas > 0) {
+    if (segundo && segundo.tarefas === primeiro.tarefas) {
+      corpo = `Empate na liderança: ${primeiro.nome} e ${segundo.nome}, com ${textoTarefas(primeiro.tarefas)} cada. Amanhã o ranking recomeça.`;
     } else {
-      corpo = `Quem lidera: ${primeiro.nome}, com ${primeiro.pontos} pontos. Amanhã os pontos zeram.`;
+      corpo = `Quem lidera: ${primeiro.nome}, com ${textoTarefas(primeiro.tarefas)}. Amanhã o ranking recomeça.`;
     }
   }
   mostrarToast("⏳ Último dia do mês!", corpo, false);
@@ -140,11 +144,8 @@ async function checarViradaDeMes() {
 async function iniciarFechamento() {
   mesVigente = mesAtualDaFamilia();
 
-  const chipPontos = document.getElementById("pontos-total");
-  if (chipPontos) chipPontos.title = "Seus pontos neste mês";
-
   await carregarFechamentos();
-  render(); // a aba Pontos usa o histórico
+  render(); // a tela Ranking usa o histórico
   avisarUltimoDia();
   await mostrarFechamentoSePreciso();
 

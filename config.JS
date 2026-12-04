@@ -25,9 +25,16 @@ const CONFIG = {
     { id: "alta", nome: "Alta" },
   ],
 
-  // Botões de atalho de pontos que aparecem no formulário
-  atalhosPontos: [0, 5, 10, 20, 50],
-
-  // Máximo de pontos que um evento pode valer
-  pontosMaximo: 1000,
+  // Mensagens motivadoras (aparecem nos avisos e ao concluir uma tarefa).
+  // Para mudar, basta editar as frases abaixo.
+  frases: [
+    "Você está no caminho certo. Continue assim! 💪",
+    "Um passo de cada vez, e você chega lá. 🚀",
+    "Bom trabalho! Cada tarefa feita conta. ✅",
+    "Foco e constância levam longe. 🌟",
+    "Você consegue! Falta pouco. 🙌",
+    "A organização de hoje traz a tranquilidade de amanhã. 🌿",
+    "Que orgulho do seu esforço! 👏",
+    "Respire fundo e faça o seu melhor. 💙",
+  ],
 };

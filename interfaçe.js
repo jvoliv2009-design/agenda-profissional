@@ -1,5 +1,5 @@
 /* ==========================================================
-   interface.js — Menu da conta, janelas de confirmação e comemoração
+   interface.js — Menu da conta e janelas de confirmação
    ========================================================== */
 
 // ---------- 1. MENU DA CONTA (abre ao tocar no avatar) ----------
@@ -64,7 +64,7 @@ function abrirDialogo(opcoes) {
 
     dlg.ok.textContent = opcoes.textoOk || "OK";
     dlg.ok.className = "btn " + (opcoes.perigo ? "btn-perigo-cheio" : "btn-primario");
-     dlg.cancelar.hidden = Boolean(opcoes.semCancelar);   // <-- NOVA LINHA
+    dlg.cancelar.hidden = Boolean(opcoes.semCancelar);
 
     dlg.caixa.returnValue = ""; // zera a resposta anterior
     dlg.caixa.showModal();
@@ -115,48 +115,6 @@ dlg.caixa.addEventListener("close", () => {
   resolverDialogo = null;
   resolver({ ok: dlg.caixa.returnValue === "ok", valor: valorDoDialogo });
 });
-
-// ---------- 3. COMEMORAÇÃO DOS PONTOS ----------
-function celebrarPontos(pontos, origem) {
-  const valor = Number(pontos);
-  if (!valor || valor <= 0) return;
-
-  // De onde sai a comemoração: do botão ✓ clicado (ou do centro da tela)
-  const caixa = origem
-    ? origem.getBoundingClientRect()
-    : { left: window.innerWidth / 2, top: window.innerHeight / 2, width: 0, height: 0 };
-  const x = caixa.left + caixa.width / 2;
-  const y = caixa.top + caixa.height / 2;
-
-  // 8 faíscas voando para os lados
-  let faiscas = "";
-  for (let i = 0; i < 8; i++) {
-    const angulo = (Math.PI * 2 * i) / 8;
-    const dx = Math.round(Math.cos(angulo) * 60);
-    const dy = Math.round(Math.sin(angulo) * 60);
-    faiscas += `<i class="faisca" style="--dx:${dx}px;--dy:${dy}px">✨</i>`;
-  }
-
-  const elemento = document.createElement("div");
-  elemento.className = "celebracao";
-  elemento.style.left = x + "px";
-  elemento.style.top = y + "px";
-  elemento.innerHTML = `<span class="celebracao-texto">+${valor} ⭐</span>${faiscas}`;
-  document.body.appendChild(elemento);
-  setTimeout(() => elemento.remove(), 1300);
-
-  // Vibração leve no celular (se o aparelho permitir)
-  if (navigator.vibrate) navigator.vibrate(40);
-
-  // O contador de pontos do cabeçalho "pulsa"
-  const contador = document.getElementById("pontos-total");
-  if (contador) {
-    setTimeout(() => {
-      contador.classList.add("pulsar");
-      setTimeout(() => contador.classList.remove("pulsar"), 700);
-    }, 400);
-  }
-}
 
 // ---------- LIGAR ----------
 iniciarMenuUsuario();

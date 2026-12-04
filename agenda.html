@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0f9d8a">
-  <title>Agenda Familiar</title>
+  <title>Agenda Profissional</title>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="agenda.css">
   <script src="tema.js"></script>
@@ -18,61 +18,60 @@
 </head>
 <body>
 
+  <!-- ===== MENU LATERAL (☰) ===== -->
+  <div class="gaveta-fundo" id="gaveta-fundo"></div>
+  <aside class="gaveta" id="gaveta" aria-hidden="true" aria-label="Menu">
+    <div class="gaveta-topo">
+      <strong>📅 Agenda Profissional</strong>
+      <button class="btn-icone" id="btn-fechar-gaveta" type="button" aria-label="Fechar menu">✕</button>
+    </div>
+    <nav class="gaveta-lista">
+      <button class="gaveta-item" type="button" data-visao="inicio">🏠 <span>Início</span></button>
+      <button class="gaveta-item" type="button" data-visao="mes">🗓️ <span>Mês</span></button>
+      <button class="gaveta-item" type="button" data-visao="semana">📆 <span>Semana</span></button>
+      <button class="gaveta-item" type="button" data-visao="dia">☀️ <span>Dia</span></button>
+      <button class="gaveta-item" type="button" data-visao="proximos">⏭️ <span>Próximos</span></button>
+      <button class="gaveta-item" type="button" data-visao="avisos">🔔 <span>Avisos</span>
+        <em class="contador" id="avisos-contador" hidden>0</em></button>
+      <button class="gaveta-item" type="button" data-visao="ranking">🏆 <span>Ranking</span></button>
+      <button class="gaveta-item" type="button" data-visao="familia">👨‍👩‍👧 <span>Família</span>
+        <em class="contador" id="familia-contador" hidden>0</em></button>
+      <button class="gaveta-item" type="button" data-visao="perfil">👤 <span>Meu perfil</span></button>
+      <button class="gaveta-item" type="button" data-visao="ajuda">❓ <span>Ajuda</span></button>
+    </nav>
+  </aside>
+
   <!-- ===== CABEÇALHO ===== -->
   <header class="topo">
     <div class="topo-conteudo">
-      <h1 class="logo">📅 Agenda Familiar</h1>
+      <button class="btn-menu" id="btn-gaveta" type="button" aria-expanded="false"
+              aria-controls="gaveta" aria-label="Abrir menu">☰<span class="sino-contador" id="sino-contador" hidden>0</span></button>
 
-      <div class="usuario">
-        <span class="pontos-total" id="pontos-total" title="Seus pontos">⭐ 0</span>
+      <h1 class="logo">Agenda Profissional</h1>
 
-        <button class="btn-icone btn-sino" id="btn-sino" type="button" data-visao="avisos"
-                title="Avisos" aria-label="Avisos">🔔<span class="sino-contador" id="sino-contador" hidden>0</span></button>
+      <!-- Menu da conta: abre ao tocar no avatar -->
+      <div class="menu-usuario">
+        <button class="avatar-botao" id="btn-menu-usuario" type="button"
+                aria-haspopup="true" aria-expanded="false" aria-controls="menu-usuario"
+                aria-label="Menu da conta">
+          <span class="avatar" id="avatar">?</span>
+          <span class="status-conexao" id="status-conexao" title="Conectando..."></span>
+        </button>
 
-        <!-- Menu da conta: abre ao tocar no avatar -->
-        <div class="menu-usuario">
-          <button class="avatar-botao" id="btn-menu-usuario" type="button"
-                  aria-haspopup="true" aria-expanded="false" aria-controls="menu-usuario"
-                  aria-label="Menu da conta">
-            <span class="avatar" id="avatar">?</span>
-            <span class="status-conexao" id="status-conexao" title="Conectando..."></span>
-          </button>
-
-          <div class="menu-painel" id="menu-usuario" hidden>
-            <div class="menu-cabecalho">
-              <strong id="nome-usuario"></strong>
-              <small id="funcao-usuario"></small>
-            </div>
-
-            <button class="menu-item" id="btn-tema" type="button">🌙 Modo escuro</button>
-
-            <div class="menu-grupo">
-              <p class="menu-grupo-titulo">Tamanho do texto</p>
-              <div class="seletor-fonte">
-                <button type="button" data-fonte="normal" aria-label="Texto normal">A</button>
-                <button type="button" data-fonte="grande" aria-label="Texto grande">A+</button>
-                <button type="button" data-fonte="extra" aria-label="Texto extra grande">A++</button>
-              </div>
-            </div>
-
-            <p class="menu-conexao" id="texto-conexao">● Conectando...</p>
-                        <button class="menu-item" id="btn-instalar" type="button" hidden>📲 Instalar aplicativo</button>
-            <button class="menu-item perigo" id="btn-sair" type="button">🚪 Sair da conta</button>
-
+        <div class="menu-painel" id="menu-usuario" hidden>
+          <div class="menu-cabecalho">
+            <strong id="nome-usuario"></strong>
+            <small id="funcao-usuario"></small>
           </div>
+
+          <button class="menu-item" type="button" data-visao="perfil">👤 Meu perfil</button>
+          <button class="menu-item" id="btn-tema" type="button">🌙 Modo escuro</button>
+          <p class="menu-conexao" id="texto-conexao">● Conectando...</p>
+          <button class="menu-item" id="btn-instalar" type="button" hidden>📲 Instalar aplicativo</button>
+          <button class="menu-item perigo" id="btn-sair" type="button">🚪 Sair da conta</button>
         </div>
       </div>
     </div>
-
-    <nav class="abas">
-      <button class="aba ativa" data-visao="inicio">🏠 Início</button>
-      <button class="aba" data-visao="mes">Mês</button>
-      <button class="aba" data-visao="semana">Semana</button>
-      <button class="aba" data-visao="dia">Dia</button>
-      <button class="aba" data-visao="proximos">Próximos</button>
-      <button class="aba" data-visao="pontos">🏆 Pontos</button>
-      <button class="aba" data-visao="avisos">🔔 Avisos</button>
-    </nav>
 
     <!-- Barra de busca -->
     <div class="busca-barra">
@@ -91,67 +90,37 @@
 
   <!-- ===== CONTEÚDO ===== -->
   <main class="conteudo">
-
     <section class="calendario cartao">
       <div class="calendario-topo">
-        <button class="seta" id="btn-anterior" aria-label="Anterior">‹</button>
+        <button class="seta" id="btn-anterior" type="button" aria-label="Anterior">‹</button>
         <h2 id="titulo-periodo"></h2>
-        <button class="seta" id="btn-proximo" aria-label="Próximo">›</button>
-        <button class="btn btn-secundario btn-pequeno" id="btn-hoje">Hoje</button>
+        <button class="seta" id="btn-proximo" type="button" aria-label="Próximo">›</button>
+        <button class="btn btn-secundario btn-pequeno" id="btn-hoje" type="button">Hoje</button>
       </div>
       <div id="visao-conteudo"></div>
     </section>
-
-    <aside class="lateral">
-
-      <section class="cartao">
-        <h2>Próximos compromissos</h2>
-        <div id="lista-proximos"></div>
-      </section>
-
-      <section class="cartao" id="cartao-familia">
-        <h2 id="nome-familia">👨‍👩‍👧 Família</h2>
-
-        <div class="codigo-convite" id="bloco-codigo" hidden>
-          <div><small>Código de convite</small><br><strong id="codigo-convite">--------</strong></div>
-          <button class="btn btn-secundario btn-pequeno" id="btn-copiar-codigo">Copiar</button>
-        </div>
-
-        <h3>Membros</h3>
-        <ul class="membros" id="lista-membros"></ul>
-
-        <div class="acoes-familia" id="acoes-admin" hidden>
-          <button class="btn btn-secundario btn-pequeno" id="btn-novo-codigo">Novo código</button>
-          <button class="btn btn-secundario btn-pequeno" id="btn-renomear">Renomear</button>
-        </div>
-        <button class="btn btn-perigo btn-pequeno" id="btn-sair-familia">Sair da família</button>
-
-        <h3>🏆 Ranking de pontos</h3>
-        <ol class="ranking" id="ranking"></ol>
-      </section>
-    </aside>
   </main>
 
   <!-- ===== MENU DE BAIXO (celular) ===== -->
   <nav class="menu-celular">
-    <button data-visao="inicio"><span>🏠</span>Início</button>
-    <button data-visao="mes"><span>🗓️</span>Agenda</button>
-    <button data-visao="avisos"><span>🔔</span>Avisos</button>
-    <button data-visao="pontos"><span>🏆</span>Pontos</button>
-    <button data-rolar="cartao-familia"><span>👨‍👩‍👧</span>Família</button>
+    <button type="button" data-visao="inicio"><span>🏠</span>Início</button>
+    <button type="button" data-visao="mes"><span>🗓️</span>Agenda</button>
+    <button type="button" data-visao="avisos"><span>🔔</span>Avisos</button>
+    <button type="button" data-visao="ranking"><span>🏆</span>Ranking</button>
+    <button type="button" data-visao="familia"><span>👨‍👩‍👧</span>Família</button>
   </nav>
 
   <!-- ===== BOTÃO "+" ===== -->
-  <button class="botao-flutuante" id="btn-novo" aria-label="Novo evento">+</button>
+  <button class="botao-flutuante" id="btn-novo" type="button" aria-label="Nova tarefa">+</button>
 
-  <!-- ===== FORMULÁRIO DE EVENTO (MODAL) ===== -->
+  <!-- ===== FORMULÁRIO DE TAREFA (MODAL) ===== -->
   <dialog class="modal" id="modal-evento">
     <form id="form-evento">
-      <h2 id="titulo-modal">Novo evento</h2>
+      <h2 id="titulo-modal">Nova tarefa</h2>
 
       <div class="campo">
         <label for="titulo">Título</label>
-        <input type="text" id="titulo" placeholder="Ex.: Reunião de pais" maxlength="100" required>
+        <input type="text" id="titulo" placeholder="Ex.: Reunião com o cliente" maxlength="100" required>
       </div>
 
       <div class="linha-dupla">
@@ -160,14 +129,14 @@
           <input type="date" id="data" required>
         </div>
         <div class="campo">
-          <label for="hora">Horário</label>
+          <label for="hora">Horário (opcional)</label>
           <input type="time" id="hora">
         </div>
       </div>
 
       <div class="campo">
         <label for="local">Local</label>
-        <input type="text" id="local" placeholder="Ex.: Escola Municipal" maxlength="150">
+        <input type="text" id="local" placeholder="Ex.: Sala de reuniões" maxlength="150">
       </div>
 
       <div class="linha-dupla">
@@ -182,13 +151,6 @@
       </div>
 
       <div class="campo">
-        <label for="pontos">Pontos ao concluir ⭐</label>
-        <input type="number" id="pontos" min="0" max="1000" value="0">
-        <div class="atalhos-pontos" id="atalhos-pontos"></div>
-        <small class="dica" id="dica-pontos" hidden>Só administradores definem os pontos.</small>
-      </div>
-
-      <div class="campo">
         <label for="descricao">Descrição</label>
         <textarea id="descricao" placeholder="Detalhes (opcional)" maxlength="500"></textarea>
       </div>
@@ -198,6 +160,62 @@
       <div class="modal-botoes">
         <button class="btn btn-secundario" type="button" id="btn-cancelar">Cancelar</button>
         <button class="btn btn-primario" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== MEU PERFIL: EDITAR ===== -->
+  <dialog class="modal" id="modal-perfil">
+    <form id="form-perfil">
+      <h2>Editar perfil</h2>
+
+      <div class="perfil-foto">
+        <div class="avatar avatar-grande" id="perfil-previa">?</div>
+        <div class="perfil-foto-botoes">
+          <button class="btn btn-secundario btn-pequeno" type="button" id="perfil-escolher-foto">📷 Escolher foto</button>
+          <button class="btn btn-perigo btn-pequeno" type="button" id="perfil-remover-foto">Remover foto</button>
+        </div>
+        <input type="file" id="perfil-arquivo" accept="image/*" hidden>
+      </div>
+      <p class="dica">A foto é opcional. Sem foto, aparece a primeira letra do seu nome.</p>
+
+      <div class="campo">
+        <label for="perfil-nome">Nome</label>
+        <input type="text" id="perfil-nome" maxlength="50" autocomplete="name" required>
+      </div>
+
+      <p class="erro" id="erro-perfil" hidden></p>
+
+      <div class="modal-botoes">
+        <button class="btn btn-secundario" type="button" id="perfil-cancelar">Cancelar</button>
+        <button class="btn btn-primario" type="submit">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ===== MEU PERFIL: ALTERAR SENHA ===== -->
+  <dialog class="modal" id="modal-senha">
+    <form id="form-senha">
+      <h2>Alterar senha</h2>
+
+      <div class="campo">
+        <label for="senha-atual">Senha atual</label>
+        <input type="password" id="senha-atual" autocomplete="current-password" required>
+      </div>
+      <div class="campo">
+        <label for="senha-nova">Nova senha</label>
+        <input type="password" id="senha-nova" autocomplete="new-password" minlength="6" required>
+      </div>
+      <div class="campo">
+        <label for="senha-nova2">Repita a nova senha</label>
+        <input type="password" id="senha-nova2" autocomplete="new-password" minlength="6" required>
+      </div>
+
+      <p class="erro" id="erro-senha" hidden></p>
+
+      <div class="modal-botoes">
+        <button class="btn btn-secundario" type="button" id="senha-cancelar">Cancelar</button>
+        <button class="btn btn-primario" type="submit">Salvar nova senha</button>
       </div>
     </form>
   </dialog>
@@ -235,6 +253,9 @@
   <script src="notificaçoes.js"></script>
   <script src="interfaçe.js"></script>
   <script src="fechamento.js"></script>
+  <script src="perfil.js"></script>
+  <script src="ajuda.js"></script>
+  <script src="navegacao.js"></script>
   <script src="agenda.js"></script>
   <script src="pwa.js"></script>
 </body>

@@ -1,6 +1,6 @@
 /* ==========================================================
-   notificacoes.js — Avisos de tarefas chegando e atrasadas
-   (toast, sininho, aba Avisos e notificações do navegador)
+   notificaçoes.js — Avisos de tarefas chegando e atrasadas
+   (toast, contador no ☰, aba Avisos e notificações do aparelho)
    ========================================================== */
 
 const CHAVE_CONFIG_AVISOS = "agenda-avisos-config";
@@ -95,6 +95,13 @@ function calcularAvisos() {
 }
 
 // ---------- 4. TEXTOS ----------
+
+// Uma frase de incentivo (as frases ficam no config.JS)
+function fraseMotivadora() {
+  const frases = CONFIG.frases;
+  return frases[Math.floor(Math.random() * frases.length)];
+}
+
 function formatarDuracao(minutos) {
   const total = Math.max(0, Math.round(minutos));
   if (total < 1) return "menos de 1 min";
@@ -111,16 +118,15 @@ function formatarDuracao(minutos) {
 // Texto curto, usado no toast e na notificação do navegador
 function textoDoAviso(aviso) {
   const ev = aviso.ev;
-  const pontos = ev.pontos > 0 ? ` • vale ⭐ ${ev.pontos}` : "";
 
   if (aviso.tipo === "breve") {
     const local = ev.local ? ` • ${ev.local}` : "";
-    return { titulo: `⏰ ${ev.titulo}`, corpo: `Começa em ${formatarDuracao(aviso.minutos)}${local}${pontos}` };
+    return { titulo: `⏰ ${ev.titulo}`, corpo: `Começa em ${formatarDuracao(aviso.minutos)}${local}` };
   }
   if (aviso.tipo === "hoje") {
-    return { titulo: `📅 ${ev.titulo}`, corpo: `É hoje (dia todo)${pontos}` };
+    return { titulo: `📅 ${ev.titulo}`, corpo: `É hoje (dia todo)` };
   }
-  return { titulo: `⚠️ ${ev.titulo}`, corpo: `Está atrasada${pontos}` };
+  return { titulo: `⚠️ ${ev.titulo}`, corpo: `Está atrasada` };
 }
 
 // Texto da lista, na aba Avisos
@@ -223,7 +229,12 @@ function atualizarSino(quantidade) {
     contador.textContent = quantidade > 9 ? "9+" : String(quantidade);
     contador.hidden = quantidade === 0;
   }
-  document.title = (quantidade > 0 ? `(${quantidade}) ` : "") + "Agenda Familiar";
+  const dentroDoMenu = document.getElementById("avisos-contador");
+  if (dentroDoMenu) {
+    dentroDoMenu.textContent = quantidade > 9 ? "9+" : String(quantidade);
+    dentroDoMenu.hidden = quantidade === 0;
+  }
+  document.title = (quantidade > 0 ? `(${quantidade}) ` : "") + "Agenda Profissional";
 }
 
 // ---------- 8. O CORAÇÃO: conferir e anunciar ----------
@@ -247,13 +258,14 @@ function anunciar(novos) {
   // Se chegaram muitos de uma vez, mostramos um resumo (evita enchente)
   const mensagens =
     novos.length > 3
-      ? [{ titulo: "🔔 Agenda Familiar", corpo: `Você tem ${novos.length} avisos novos.`, chave: "resumo-" + Date.now() }]
+      ? [{ titulo: "🔔 Agenda Profissional", corpo: `Você tem ${novos.length} avisos novos.`, chave: "resumo-" + Date.now() }]
       : novos.map((a) => ({ ...textoDoAviso(a), chave: chaveDoAviso(a) }));
 
   mensagens.forEach((m) => {
     if (document.hidden) {
       aviseiComAbaEscondida = true;
-      mostrarNotificacaoSistema(m.titulo, m.corpo, m.chave);
+      // No celular, a notificação ganha uma frase de incentivo
+      mostrarNotificacaoSistema(m.titulo, `${m.corpo}\n${fraseMotivadora()}`, m.chave);
     } else {
       mostrarToast(m.titulo, m.corpo);
     }
@@ -275,7 +287,7 @@ function desenharAvisos() {
   let html = "";
 
   if (avisos.length === 0) {
-    html += '<p class="vazio">Tudo em dia! Nenhum aviso agora. 🎉</p>';
+    html += '<p class="vazio">Tudo em dia! Nenhum aviso agora. 🎉</p><p class="frase-motivadora">' + escaparHTML(fraseMotivadora()) + '</p>';
   }
   if (chegando.length > 0) {
     html += `<h3 class="secao-titulo">⏰ Chegando (${chegando.length})</h3>${chegando.map(comQuando).join("")}`;
@@ -353,7 +365,7 @@ document.addEventListener("click", async (e) => {
     await pedirPermissaoNotificacao();
     render();
   } else if (alvo.dataset.acao === "testar-notificacao") {
-    await mostrarNotificacaoSistema("🔔 Agenda Familiar", "Tudo certo! As notificações estão funcionando.", "teste");
+    await mostrarNotificacaoSistema("🔔 Agenda Profissional", "Tudo certo! As notificações estão funcionando. " + fraseMotivadora(), "teste");
   }
 });
 
@@ -373,7 +385,7 @@ function iniciarNotificacoes() {
     if (document.hidden) return;
     const quantidade = calcularAvisos().length;
     if (aviseiComAbaEscondida && quantidade > 0) {
-      mostrarToast("🔔 Agenda Familiar", `Você tem ${quantidade} ${quantidade === 1 ? "aviso pendente" : "avisos pendentes"}.`);
+      mostrarToast("🔔 Agenda Profissional", `Você tem ${quantidade} ${quantidade === 1 ? "aviso pendente" : "avisos pendentes"}.`);
     }
     aviseiComAbaEscondida = false;
     atualizarAvisos();

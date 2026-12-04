@@ -4,12 +4,12 @@
 
 // ---------- 1. ESTADO ----------
 const estado = {
-  visao: "inicio",       // inicio, mes, semana, dia, proximos, pontos ou busca
+  visao: "inicio",       // inicio, mes, semana, dia, proximos, avisos, ranking, familia, perfil, ajuda ou busca
   visaoAntes: "inicio",  // para onde voltar quando a busca for limpa
   dataRef: new Date(),   // a data que estamos olhando
   eventos: [],           // vem do banco
   ranking: [],           // vem do banco
-  editandoId: null,      // se estamos editando, o id do evento
+  editandoId: null,      // se estamos editando, o id da tarefa
   busca: "",             // texto digitado na busca
   nomeCurto: "",         // primeiro nome de quem está usando
 };
@@ -21,9 +21,6 @@ const el = {
   setaAnterior: document.getElementById("btn-anterior"),
   setaProximo: document.getElementById("btn-proximo"),
   btnHoje: document.getElementById("btn-hoje"),
-  listaProximos: document.getElementById("lista-proximos"),
-  ranking: document.getElementById("ranking"),
-  pontosTotal: document.getElementById("pontos-total"),
   avatar: document.getElementById("avatar"),
   nomeUsuario: document.getElementById("nome-usuario"),
   funcaoUsuario: document.getElementById("funcao-usuario"),
@@ -39,14 +36,11 @@ const el = {
   campoLocal: document.getElementById("local"),
   campoCategoria: document.getElementById("categoria"),
   campoPrioridade: document.getElementById("prioridade"),
-  campoPontos: document.getElementById("pontos"),
   campoDescricao: document.getElementById("descricao"),
-  atalhosPontos: document.getElementById("atalhos-pontos"),
-  dicaPontos: document.getElementById("dica-pontos"),
 };
 
 // ---------- 3. FUNÇÕES DE APOIO ----------
-// "familiaAtual" vem do arquivo familia-painel.js (família e membros reais)
+// "familiaAtual" vem do arquivo familia-painel.JS (família e membros reais)
 
 function nomeDoMembro(id) {
   const membro = familiaAtual.membros.find((m) => m.usuarioId === id);
@@ -57,9 +51,14 @@ function souAdmin() {
   return familiaAtual.funcao === "admin";
 }
 
-// Só controla o que MOSTRAMOS. Quem decide de verdade é o banco.
-function podeMexer(evento) {
-  return souAdmin() || evento.criadoPor === familiaAtual.meuId;
+// Só controlam o que MOSTRAMOS. Quem decide de verdade é o banco.
+// Editar: só quem criou, e só enquanto estiver pendente.
+function podeEditar(ev) {
+  return !ev.concluido && ev.criadoPor === familiaAtual.meuId;
+}
+// Excluir: quem criou, ou um administrador; só enquanto estiver pendente.
+function podeExcluir(ev) {
+  return !ev.concluido && (souAdmin() || ev.criadoPor === familiaAtual.meuId);
 }
 
 function dataDeHoje() {
@@ -82,11 +81,11 @@ function eventosDoDia(iso) {
 function normalizar(texto) {
   return String(texto || "")
     .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[̀-ͯ]/g, "")
     .toLowerCase();
 }
 
-// Busca eventos e ranking no banco e guarda no estado.
+// Busca tarefas e ranking no banco e guarda no estado.
 // Se a busca falhar (sem internet), MANTÉM o que já estava na tela.
 async function recarregarTudo() {
   const [eventos, ranking] = await Promise.all([
@@ -97,11 +96,18 @@ async function recarregarTudo() {
   if (ranking !== null) estado.ranking = ranking;
   atualizarAvisos();
 }
+
 // Devolve o emoji da categoria (ou 📌 se não encontrar)
 function emojiDaCategoria(id) {
   const categoria = CONFIG.categorias.find((c) => c.id === id);
   return categoria && categoria.emoji ? categoria.emoji : "📌";
 }
+
+function textoTarefasConcluidas(n) {
+  return `${n} ${n === 1 ? "tarefa concluída" : "tarefas concluídas"}`;
+}
+
+// ---------- 4. O CARTÃO DE TAREFA ----------
 function cartaoEvento(ev, mostrarData) {
   const categoria = CONFIG.categorias.find((c) => c.id === ev.categoria);
   const prioridade = CONFIG.prioridades.find((p) => p.id === ev.prioridade);
@@ -116,20 +122,26 @@ function cartaoEvento(ev, mostrarData) {
 
   const local = ev.local ? `<p>📍 ${escaparHTML(ev.local)}</p>` : "";
   const descricao = ev.descricao ? `<p>${escaparHTML(ev.descricao)}</p>` : "";
-  const pontos = ev.pontos > 0 ? `<span class="pontos">⭐ ${ev.pontos} pts</span>` : "";
   const quemFez = ev.concluido
-    ? `<small> • Concluído por ${escaparHTML(nomeDoMembro(ev.concluidoPor))}</small>`
+    ? `<small> • Concluída por ${escaparHTML(nomeDoMembro(ev.concluidoPor))}</small>`
     : "";
 
-  const botoesEditar = podeMexer(ev)
-    ? `<div class="evento-acoes">
-         <button class="btn-icone" data-acao="editar" data-id="${ev.id}" aria-label="Editar">✏️</button>
-         <button class="btn-icone" data-acao="excluir" data-id="${ev.id}" aria-label="Excluir">🗑️</button>
-       </div>`
-    : "";
+  const botoes = [];
+  if (podeEditar(ev)) {
+    botoes.push(`<button class="btn-icone" type="button" data-acao="editar" data-id="${ev.id}" aria-label="Editar">✏️</button>`);
+  }
+  if (podeExcluir(ev)) {
+    botoes.push(`<button class="btn-icone" type="button" data-acao="excluir" data-id="${ev.id}" aria-label="Excluir">🗑️</button>`);
+  }
+  const acoes = botoes.length ? `<div class="evento-acoes">${botoes.join("")}</div>` : "";
+
+  // Depois de concluída, o botão fica travado (não dá para reabrir)
+  const botaoCheck = ev.concluido
+    ? `<button class="check" type="button" disabled aria-label="Tarefa concluída">✓</button>`
+    : `<button class="check" type="button" data-acao="concluir" data-id="${ev.id}" aria-label="Concluir tarefa">✓</button>`;
 
   return `
-    <article class="evento cat-${ev.categoria} ${ev.concluido ? "concluido" : ""}">
+    <article class="evento cat-${escaparHTML(ev.categoria)} ${ev.concluido ? "concluido" : ""}">
       <div class="evento-hora">${hora}${textoData}</div>
       <div class="evento-corpo">
         <h3>${escaparHTML(ev.titulo)}</h3>
@@ -137,21 +149,19 @@ function cartaoEvento(ev, mostrarData) {
         ${descricao}
         <div class="evento-meta">
           <span class="etiqueta">${emojiDaCategoria(ev.categoria)} ${categoria ? categoria.nome : "Outros"}</span>
-          <span class="prioridade prioridade-${ev.prioridade}">${prioridade ? prioridade.nome : ""}</span>
-          ${pontos}
+          <span class="prioridade prioridade-${escaparHTML(ev.prioridade)}">${prioridade ? prioridade.nome : ""}</span>
         </div>
-        <small>Criado por ${escaparHTML(nomeDoMembro(ev.criadoPor))}</small>${quemFez}
+        <small>Criada por ${escaparHTML(nomeDoMembro(ev.criadoPor))}</small>${quemFez}
       </div>
       <div class="evento-lateral">
-        <button class="check" data-acao="alternar" data-id="${ev.id}" aria-label="Marcar como concluído">✓</button>
-        ${botoesEditar}
+        ${botaoCheck}
+        ${acoes}
       </div>
     </article>`;
-
 }
 
 function listaDeCartoes(lista, mostrarData, textoVazio) {
-  if (lista.length === 0) return `<p class="vazio">${textoVazio}</p>`;
+  if (lista.length === 0) return textoVazio ? `<p class="vazio">${textoVazio}</p>` : "";
   return lista.map((e) => cartaoEvento(e, mostrarData)).join("");
 }
 
@@ -170,16 +180,14 @@ function desenharInicio() {
 
   const hoje = dataDeHoje();
   const amanha = paraISO(somarDias(new Date(), 1));
-  const fimDaSemana = paraISO(somarDias(new Date(), 7));
 
   const deHoje = eventosDoDia(hoje);
   const feitasHoje = deHoje.filter((e) => e.concluido).length;
   const percentual = deHoje.length ? Math.round((feitasHoje / deHoje.length) * 100) : 0;
 
   const atrasadas = ordenar(estado.eventos.filter((e) => !e.concluido && e.data < hoje));
-  const pontosEmJogo = estado.eventos
-    .filter((e) => !e.concluido && e.data >= hoje && e.data <= fimDaSemana)
-    .reduce((soma, e) => soma + e.pontos, 0);
+  const meu = estado.ranking.find((r) => r.usuarioId === familiaAtual.meuId);
+  const minhasNoMes = meu ? meu.tarefas : 0;
 
   const dataTexto = capitalizar(
     new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })
@@ -202,8 +210,8 @@ function desenharInicio() {
         <strong>${atrasadas.length}</strong>
       </div>
       <div class="resumo-item">
-        <small>Pontos em jogo (7 dias)</small>
-        <strong>⭐ ${pontosEmJogo}</strong>
+        <small>Suas tarefas concluídas no mês</small>
+        <strong>✅ ${minhasNoMes}</strong>
       </div>
     </div>
 
@@ -224,6 +232,7 @@ function desenharInicio() {
   el.conteudo.innerHTML = html;
 }
 
+// ----- MÊS -----
 function desenharMes() {
   const ano = estado.dataRef.getFullYear();
   const mes = estado.dataRef.getMonth();
@@ -248,11 +257,11 @@ function desenharMes() {
     const categorias = [...new Set(eventosDoDia(iso).map((e) => e.categoria))].slice(0, 3);
     const icones = categorias.length
       ? `<span class="pontinhos">${categorias
-          .map((c) => `<i class="cat-${c}">${emojiDaCategoria(c)}</i>`)
+          .map((c) => `<i class="cat-${escaparHTML(c)}">${emojiDaCategoria(c)}</i>`)
           .join("")}</span>`
       : "";
 
-    html += `<button class="dia ${foraDoMes ? "fora" : ""} ${iso === hojeISO ? "hoje" : ""}" data-dia="${iso}">
+    html += `<button class="dia ${foraDoMes ? "fora" : ""} ${iso === hojeISO ? "hoje" : ""}" type="button" data-dia="${iso}">
                ${data.getDate()}${icones}</button>`;
   }
   html += "</div>";
@@ -292,7 +301,7 @@ function desenharDia() {
   el.titulo.textContent =
     `${DIAS_SEMANA[data.getDay()]}, ${data.getDate()} de ${MESES[data.getMonth()]}`;
   el.conteudo.innerHTML = listaDeCartoes(
-    eventosDoDia(paraISO(data)), false, "Nenhum compromisso neste dia. Toque no + para criar um."
+    eventosDoDia(paraISO(data)), false, "Nenhuma tarefa neste dia. Toque no + para criar uma."
   );
 }
 
@@ -304,60 +313,56 @@ function desenharProximos() {
   el.conteudo.innerHTML = listaDeCartoes(lista, true, "Nenhum compromisso pela frente. 🎉");
 }
 
-// ----- PONTOS: o ranking completo -----
-// ----- PONTOS: o ranking do mês e o histórico -----
-function desenharPontos() {
+// ----- RANKING: quem concluiu mais tarefas neste mês -----
+function desenharRanking() {
   const mes = mesAtualDaFamilia();
-  el.titulo.textContent = "Pontos do mês";
+  el.titulo.textContent = "Ranking do mês";
 
   const dias = diasParaFecharMes();
   const aviso =
     dias === 0
-      ? "Último dia do mês! Os pontos zeram à meia-noite."
+      ? "Último dia do mês! O ranking recomeça amanhã e o campeão será anunciado."
       : dias === 1
       ? "O mês fecha amanhã."
       : `Faltam ${dias} dias para o fim do mês.`;
 
-  const maximo = Math.max(1, ...estado.ranking.map((r) => r.pontos));
-  const conquistados = estado.ranking.reduce((soma, r) => soma + r.pontos, 0);
-  const emAberto = estado.eventos.filter((e) => !e.concluido && e.pontos > 0);
-  const totalEmAberto = emAberto.reduce((soma, e) => soma + e.pontos, 0);
+  const lista = [...estado.ranking].sort((a, b) => b.tarefas - a.tarefas || a.nome.localeCompare(b.nome));
+  const maximo = Math.max(1, ...lista.map((r) => r.tarefas));
+  const total = lista.reduce((soma, r) => soma + r.tarefas, 0);
   const medalhas = ["🥇", "🥈", "🥉"];
 
-  const linhas = estado.ranking
-    .map((r, i) => {
-      // tarefas que a pessoa concluiu NESTE mês
-      const tarefas = estado.eventos.filter(
-        (e) => e.concluidoPor === r.usuarioId && e.concluidoEm && mesDoMomento(e.concluidoEm) === mes
-      ).length;
-      const largura = Math.round((r.pontos / maximo) * 100);
+  const linhas = lista
+    .map((r) => {
+      // posição: quem tem o mesmo número de tarefas fica na mesma colocação
+      const posicao = lista.filter((o) => o.tarefas > r.tarefas).length;
+      const medalha = r.tarefas > 0 ? medalhas[posicao] || "🏅" : "▫️";
+      const largura = Math.round((r.tarefas / maximo) * 100);
       return `<div class="rank-linha">
-        <span class="rank-pos">${medalhas[i] || "🏅"}</span>
+        <span class="rank-pos">${medalha}</span>
         <div class="rank-info">
           <div class="rank-topo">
             <strong>${escaparHTML(r.nome)}${r.usuarioId === familiaAtual.meuId ? " (você)" : ""}</strong>
-            <span class="pontos">⭐ ${r.pontos}</span>
+            <span class="contagem">✅ ${r.tarefas}</span>
           </div>
           <div class="barra"><div class="barra-preenchida" style="width:${largura}%"></div></div>
-          <small>${tarefas} ${tarefas === 1 ? "tarefa concluída" : "tarefas concluídas"} neste mês</small>
+          <small>${textoTarefasConcluidas(r.tarefas)} neste mês</small>
         </div>
       </div>`;
     })
     .join("");
-
-  const maisPontos = [...emAberto].sort((a, b) => b.pontos - a.pontos).slice(0, 10);
 
   // Histórico: o campeão de cada mês já fechado
   const mesesFechados = [...new Set(fechamentos.map((f) => f.mes))].sort().reverse().slice(0, 12);
   const historico = mesesFechados
     .map((m) => {
       const vencedores = fechamentos.filter((f) => f.mes === m && f.posicao === 1);
+      if (vencedores.length === 0) return "";
       const nomes = vencedores.map((v) => escaparHTML(v.nome)).join(" e ");
       return `<div class="historico-linha">
         <span>🏆</span>
         <div>
           <strong>${nomeDoMes(m)}</strong><br>
-          <small>${nomes}${vencedores.length > 1 ? " (empate)" : ""} — ⭐ ${vencedores[0].pontos}</small>
+          <small>${nomes}${vencedores.length > 1 ? " (empate)" : ""} — ${textoTarefasConcluidas(vencedores[0].tarefas)}</small>
         </div>
       </div>`;
     })
@@ -367,21 +372,18 @@ function desenharPontos() {
     <p class="aviso-mes">📅 ${nomeDoMes(mes)} • ${aviso}</p>
 
     <div class="resumo">
-      <div class="resumo-item"><small>Pontos conquistados no mês</small><strong>⭐ ${conquistados}</strong></div>
-      <div class="resumo-item"><small>Pontos em aberto</small><strong>⭐ ${totalEmAberto}</strong></div>
+      <div class="resumo-item"><small>Tarefas concluídas no mês</small><strong>✅ ${total}</strong></div>
     </div>
 
-    <h3 class="secao-titulo">Ranking do mês</h3>
-    ${linhas || '<p class="vazio">Ainda não há pontos.</p>'}
-
-    <h3 class="secao-titulo">Tarefas com pontos esperando por você</h3>
-    ${listaDeCartoes(maisPontos, true, "Nenhuma tarefa com pontos em aberto.")}
+    <h3 class="secao-titulo">Quem mais concluiu</h3>
+    ${linhas || '<p class="vazio">Ainda não há tarefas concluídas neste mês.</p>'}
 
     <h3 class="secao-titulo">🏆 Campeões dos meses anteriores</h3>
     ${historico || '<p class="vazio">Quando o primeiro mês terminar, o campeão aparece aqui.</p>'}
 
-    <p class="vazio">Quem conclui a tarefa ganha os pontos no mês da conclusão. Só administradores definem quanto cada tarefa vale. No fim do mês, os pontos zeram e o campeão é registrado.</p>`;
+    <p class="vazio">O ranking conta apenas quantas tarefas cada pessoa concluiu no mês. No fim do mês, o campeão é anunciado e o ranking recomeça do zero.</p>`;
 }
+
 // ----- BUSCA -----
 function resultadosDaBusca() {
   const termos = normalizar(estado.busca).split(/\s+/).filter(Boolean);
@@ -436,44 +438,45 @@ function desenharBusca() {
   el.conteudo.innerHTML = html;
 }
 
-// ---------- 6. PAINEL LATERAL ----------
-function desenharLateral() {
-  const hoje = dataDeHoje();
-  const proximos = ordenar(estado.eventos.filter((e) => e.data >= hoje && !e.concluido)).slice(0, 5);
-  el.listaProximos.innerHTML = listaDeCartoes(proximos, true, "Nenhum compromisso pela frente. 🎉");
-
-  const medalhas = ["🥇", "🥈", "🥉"];
-  el.ranking.innerHTML = estado.ranking
-    .map((r, i) => `<li><span>${medalhas[i] || "🏅"}</span>
-        <span class="nome">${escaparHTML(r.nome)}${r.usuarioId === familiaAtual.meuId ? " (você)" : ""}</span>
-        <span class="pontos">⭐ ${r.pontos}</span></li>`)
-    .join("");
-
-  const meus = estado.ranking.find((r) => r.usuarioId === familiaAtual.meuId);
-  el.pontosTotal.textContent = `⭐ ${meus ? meus.pontos : 0}`;
-}
-
-// ---------- 7. DESENHAR TUDO ----------
+// ---------- 6. DESENHAR TUDO ----------
 
 // Tabela de telas: "nome da tela" -> função que a desenha.
-// Para criar uma tela nova, basta escrever a função e acrescentar uma linha aqui.
+// As funções desenharAvisos, desenharFamilia, desenharPerfil e desenharAjuda
+// ficam em outros arquivos (notificaçoes.js, familia-painel.JS, perfil.js, ajuda.js).
 const VISOES = {
   inicio: desenharInicio,
   mes: desenharMes,
   semana: desenharSemana,
   dia: desenharDia,
   proximos: desenharProximos,
-  pontos: desenharPontos,
-  avisos: desenharAvisos,   // <-- NOVA LINHA
+  avisos: desenharAvisos,
+  ranking: desenharRanking,
+  familia: desenharFamilia,
+  perfil: desenharPerfil,
+  ajuda: desenharAjuda,
   busca: desenharBusca,
 };
 
 // Só estas telas usam as setas ‹ › e o botão "Hoje"
 const VISOES_COM_NAVEGACAO = ["mes", "semana", "dia"];
 
+// Atualiza o nome, a foto e o papel no alto da tela
+function atualizarCabecalho() {
+  if (!perfilAtual) return;
+  el.avatar.innerHTML = conteudoDoAvatar(perfilAtual.nome, perfilAtual.avatar);
+  el.nomeUsuario.textContent = perfilAtual.nome;
+  el.funcaoUsuario.textContent = souAdmin() ? "Administrador" : "Membro";
+}
+
 function render() {
   document.querySelectorAll("[data-visao]").forEach((botao) => {
-    botao.classList.toggle("ativa", botao.dataset.visao === estado.visao);
+    if (botao.closest(".toast")) return;
+    const ativa = botao.dataset.visao === estado.visao;
+    botao.classList.toggle("ativa", ativa);
+    if (botao.classList.contains("gaveta-item")) {
+      if (ativa) botao.setAttribute("aria-current", "page");
+      else botao.removeAttribute("aria-current");
+    }
   });
 
   const comNavegacao = VISOES_COM_NAVEGACAO.includes(estado.visao);
@@ -481,8 +484,8 @@ function render() {
   el.setaProximo.hidden = !comNavegacao;
   el.btnHoje.hidden = !comNavegacao;
 
+  atualizarCabecalho();
   VISOES[estado.visao]();
-  desenharLateral();
 }
 
 function navegar(sentido) {
@@ -493,7 +496,7 @@ function navegar(sentido) {
   render();
 }
 
-// ---------- 8. BUSCA: controle ----------
+// ---------- 7. BUSCA: controle ----------
 let temporizadorBusca = null;
 
 function buscaAtiva() {
@@ -524,18 +527,23 @@ el.campoBusca.addEventListener("input", () => {
 });
 el.filtroStatus.addEventListener("change", atualizarBusca);
 
-async function alternarConcluido(id) {
-  const ev = estado.eventos.find((e) => e.id === id);
-  const vaiConcluir = ev && !ev.concluido;
-  // Guardamos o botão ✓ clicado, para a comemoração sair de lá
-  const botao = document.querySelector(`[data-acao="alternar"][data-id="${id}"]`);
+// ---------- 8. AÇÕES NAS TAREFAS ----------
 
-  const { error } = await alternarConclusao(id);
-  if (error) {
-    mostrarErroApp(textoDeErro(error));
-  } else if (vaiConcluir && ev.pontos > 0) {
-    celebrarPontos(ev.pontos, botao); // só comemora ao CONCLUIR (não ao desfazer)
-  }
+// Concluir: pede confirmação, porque NÃO dá para reabrir depois.
+async function concluirTarefa(id) {
+  const ev = estado.eventos.find((e) => e.id === id);
+  if (!ev || ev.concluido) return;
+
+  const confirmado = await confirmar({
+    titulo: "Concluir tarefa?",
+    mensagem: `"${ev.titulo}" será marcada como concluída. Atenção: depois de concluída, ela não pode ser reaberta.`,
+    textoOk: "Concluir",
+  });
+  if (!confirmado) return;
+
+  const { error } = await concluirTarefaNoBanco(id);
+  if (error) mostrarErroApp(textoDeErro(error));
+  else mostrarToast("✅ Tarefa concluída!", fraseMotivadora(), false);
 
   await recarregarTudo();
   render();
@@ -546,8 +554,8 @@ async function excluirEvento(id) {
   if (!ev) return;
 
   const confirmado = await confirmar({
-    titulo: "Excluir evento?",
-    mensagem: `"${ev.titulo}" será apagado para toda a família.`,
+    titulo: "Excluir tarefa?",
+    mensagem: `"${ev.titulo}" será apagada para toda a família.`,
     textoOk: "Excluir",
     perigo: true,
   });
@@ -558,29 +566,24 @@ async function excluirEvento(id) {
   await recarregarTudo();
   render();
 }
+
 function abrirFormulario(evento) {
   estado.editandoId = evento ? evento.id : null;
-  el.tituloModal.textContent = evento ? "Editar evento" : "Novo evento";
+  el.tituloModal.textContent = evento ? "Editar tarefa" : "Nova tarefa";
   el.erro.hidden = true;
 
   el.campoTitulo.value = evento ? evento.titulo : "";
   el.campoData.value = evento ? evento.data : paraISO(estado.dataRef);
   el.campoHora.value = evento ? evento.horario : "";
-  el.campoLocal.value = evento ? evento.local : "";
+  el.campoLocal.value = evento ? evento.local || "" : "";
   el.campoCategoria.value = evento ? evento.categoria : CONFIG.categorias[0].id;
   el.campoPrioridade.value = evento ? evento.prioridade : "media";
-  el.campoPontos.value = evento ? evento.pontos : 0;
-  el.campoDescricao.value = evento ? evento.descricao : "";
-
-  // Só administradores definem pontos (o banco também exige isso)
-  el.campoPontos.disabled = !souAdmin();
-  el.atalhosPontos.hidden = !souAdmin();
-  el.dicaPontos.hidden = souAdmin();
+  el.campoDescricao.value = evento ? evento.descricao || "" : "";
 
   el.modal.showModal();
 }
 
-// ---------- 10. FORMULÁRIO ----------
+// ---------- 9. FORMULÁRIO ----------
 function lerFormulario() {
   return {
     titulo: el.campoTitulo.value.trim(),
@@ -589,19 +592,15 @@ function lerFormulario() {
     local: el.campoLocal.value.trim(),
     categoria: el.campoCategoria.value,
     prioridade: el.campoPrioridade.value,
-    pontos: Number(el.campoPontos.value),
     descricao: el.campoDescricao.value.trim(),
   };
 }
 
 // Devolve um texto de erro, ou "" se estiver tudo certo.
 function validar(d) {
-  if (d.titulo.length === 0) return "Digite um título para o evento.";
+  if (d.titulo.length === 0) return "Por favor, digite um título para a tarefa.";
   if (d.titulo.length > 100) return "O título pode ter no máximo 100 letras.";
-  if (!d.data) return "Escolha uma data.";
-  if (!Number.isInteger(d.pontos) || d.pontos < 0 || d.pontos > CONFIG.pontosMaximo) {
-    return `Os pontos devem ser um número inteiro de 0 a ${CONFIG.pontosMaximo}.`;
-  }
+  if (!d.data) return "Por favor, escolha uma data.";
   if (!CONFIG.categorias.some((c) => c.id === d.categoria)) return "Categoria inválida.";
   if (!CONFIG.prioridades.some((p) => p.id === d.prioridade)) return "Prioridade inválida.";
   return "";
@@ -633,13 +632,13 @@ el.form.addEventListener("submit", async (e) => {
     return;
   }
 
-  estado.dataRef = deISO(dados.data); // leva a agenda até o dia do evento
+  estado.dataRef = deISO(dados.data); // leva a agenda até o dia da tarefa
   el.modal.close();
   await recarregarTudo();
   render();
 });
 
-// ---------- 11. CLIQUES ----------
+// ---------- 10. CLIQUES ----------
 document.getElementById("btn-novo").addEventListener("click", () => abrirFormulario(null));
 document.getElementById("btn-cancelar").addEventListener("click", () => el.modal.close());
 el.setaAnterior.addEventListener("click", () => navegar(-1));
@@ -650,11 +649,12 @@ el.btnHoje.addEventListener("click", () => {
 });
 
 document.addEventListener("click", (e) => {
-  const alvo = e.target.closest("[data-acao], [data-dia], [data-visao], [data-rolar], [data-pontos]");
+  const alvo = e.target.closest("[data-acao], [data-dia], [data-visao]");
   if (!alvo) return;
 
   if (alvo.dataset.visao) {
-    limparBusca(); // trocar de aba encerra a busca
+    if (!VISOES[alvo.dataset.visao]) return;
+    limparBusca(); // trocar de tela encerra a busca
     estado.visao = alvo.dataset.visao;
     window.scrollTo({ top: 0, behavior: "smooth" });
     render();
@@ -662,21 +662,17 @@ document.addEventListener("click", (e) => {
     estado.dataRef = deISO(alvo.dataset.dia);
     estado.visao = "dia";
     render();
-  } else if (alvo.dataset.rolar) {
-    document.getElementById(alvo.dataset.rolar).scrollIntoView({ behavior: "smooth" });
-  } else if (alvo.dataset.pontos !== undefined) {
-    el.campoPontos.value = alvo.dataset.pontos;
-  } else if (alvo.dataset.acao === "alternar") {
-    alternarConcluido(alvo.dataset.id);
+  } else if (alvo.dataset.acao === "concluir") {
+    concluirTarefa(alvo.dataset.id);
   } else if (alvo.dataset.acao === "editar") {
     const ev = estado.eventos.find((x) => x.id === alvo.dataset.id);
-    if (ev && podeMexer(ev)) abrirFormulario(ev);
+    if (ev && podeEditar(ev)) abrirFormulario(ev);
   } else if (alvo.dataset.acao === "excluir") {
     excluirEvento(alvo.dataset.id);
   }
 });
 
-// ---------- 12. INÍCIO DO PROGRAMA ----------
+// ---------- 11. INÍCIO DO PROGRAMA ----------
 async function iniciar() {
   // 1) Precisa estar logado
   const usuario = await exigirLogin();
@@ -686,30 +682,37 @@ async function iniciar() {
   const familia = await carregarPainelFamilia();
   if (!familia) return;
 
-  // 3) Preenche as listas do formulário usando o config.js
-   el.campoCategoria.innerHTML = CONFIG.categorias
-    .map((c) => `<option value="${c.id}">${c.emoji} ${c.nome}</option>`).join("");
+  // 3) Preenche as listas do formulário usando o config.JS
+  el.campoCategoria.innerHTML = CONFIG.categorias
+    .map((c) => `<option value="${c.id}">${c.emoji} ${c.nome}</option>`)
+    .join("");
   el.campoPrioridade.innerHTML = CONFIG.prioridades
-    .map((p) => `<option value="${p.id}">${p.nome}</option>`).join("");
-  el.atalhosPontos.innerHTML = CONFIG.atalhosPontos
-    .map((n) => `<button type="button" data-pontos="${n}">${n}</button>`).join("");
+    .map((p) => `<option value="${p.id}">${p.nome}</option>`)
+    .join("");
 
   // 4) Mostra quem está conectado
   const perfil = await buscarMeuPerfil();
-  const nome = perfil ? perfil.nome : nomeDoUsuario(usuario);
-  estado.nomeCurto = nome.split(" ")[0];
-  el.avatar.textContent = nome.charAt(0).toUpperCase();
-  el.nomeUsuario.textContent = nome;
-  el.funcaoUsuario.textContent = souAdmin() ? "Administrador" : "Membro";
+  perfilAtual = {
+    id: usuario.id,
+    nome: perfil ? perfil.nome : nomeDoUsuario(usuario),
+    email: perfil && perfil.email ? perfil.email : usuario.email,
+    avatar: perfil ? perfil.avatar : null,
+  };
+  estado.nomeCurto = perfilAtual.nome.split(" ")[0];
+  atualizarCabecalho();
 
   // 5) Busca os dados REAIS no banco e desenha
   el.conteudo.innerHTML = '<p class="vazio">Carregando...</p>';
   await recarregarTudo();
   render();
+
+  // 6) Liga a atualização automática (tempo real)
+  iniciarTempoReal();
+
   // 7) Liga os avisos de tarefas
   iniciarNotificacoes();
 
-  // 8) Liga o fechamento mensal dos pontos
+  // 8) Liga o fechamento mensal do ranking
   iniciarFechamento();
 }
 

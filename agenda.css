@@ -1,5 +1,6 @@
 /* ==========================================================
    agenda.css — Estilos da tela principal da agenda
+   (cores e botões gerais ficam no style.css)
    ========================================================== */
 
 /* ---------- CABEÇALHO ---------- */
@@ -13,17 +14,45 @@
 .topo-conteudo {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 12px;
   padding: 10px 16px;
   max-width: 1100px;
   margin: 0 auto;
 }
-.logo { font-size: 18px; }
+.logo { font-size: 18px; flex: 1; }
 
-.usuario { display: flex; align-items: center; gap: 10px; }
-.usuario-info { display: none; line-height: 1.2; }
-.usuario-info small { color: var(--texto-suave); }
+/* Botão ☰ (com o número de avisos) */
+.btn-menu {
+  position: relative;
+  font: inherit;
+  font-size: 22px;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: var(--cor-principal-clara);
+  color: var(--cor-principal);
+  cursor: pointer;
+}
+.sino-contador {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--perigo);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+}
+.sino-contador[hidden] { display: none; }
+
+/* ---------- AVATAR ---------- */
 .avatar {
   width: 38px;
   height: 38px;
@@ -33,370 +62,85 @@
   display: grid;
   place-items: center;
   font-weight: 700;
+  overflow: hidden;
+  flex-shrink: 0;
 }
-.pontos-total {
-  background: var(--pontos-fundo);
-  color: var(--pontos);
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 14px;
-}
+.avatar img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-mini { width: 32px; height: 32px; font-size: 14px; }
+.avatar-grande { width: 96px; height: 96px; font-size: 40px; }
 
-/* ---------- ABAS (Mês / Semana / Dia / Próximos) ---------- */
-.abas {
-  display: flex;
-  gap: 6px;
-  padding: 0 16px 10px;
-  max-width: 1100px;
-  margin: 0 auto;
-  overflow-x: auto;
-}
-.aba {
-  font: inherit;
-  font-weight: 600;
-  border: none;
-  background: transparent;
-  color: var(--texto-suave);
-  padding: 8px 16px;
-  border-radius: 999px;
-  cursor: pointer;
-  white-space: nowrap;
-}
-.aba.ativa { background: var(--cor-principal-clara); color: var(--cor-principal); }
-
-/* ---------- ÁREA PRINCIPAL ---------- */
-.conteudo {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: 16px 16px 110px; /* espaço embaixo para o menu do celular */
-  display: grid;
-  gap: 16px;
-}
-
-/* ---------- CALENDÁRIO ---------- */
-.calendario-topo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-.calendario-topo h2 { font-size: 18px; flex: 1; text-align: center; }
-.seta {
-  font: inherit;
-  font-size: 22px;
-  width: 44px;
-  height: 44px;
-  border: none;
-  border-radius: 50%;
-  background: var(--cor-principal-clara);
-  color: var(--cor-principal);
-  cursor: pointer;
-}
-
-.grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
-.semana-nomes {
-  text-align: center;
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--texto-suave);
-  margin-bottom: 4px;
-}
-.dia {
-  font: inherit;
-  color: var(--texto);
-  background: transparent;
-  border: none;
-  border-radius: 12px;
-  aspect-ratio: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  cursor: pointer;
-}
-.dia:hover { background: var(--cor-principal-clara); }
-.dia.fora { color: var(--texto-suave); opacity: 0.45; }
-.dia.hoje { background: var(--cor-principal); color: #fff; font-weight: 700; }
-.pontinhos { display: flex; gap: 3px; height: 6px; }
-.pontinhos i {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--cor-categoria);
-}
-
-.legenda {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  margin-top: 14px;
-  font-size: 13px;
-  color: var(--texto-suave);
-}
-.legenda li::before {
-  content: "";
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--cor-categoria);
-  margin-right: 6px;
-}
-
-/* ---------- LATERAL ---------- */
-.lateral { display: grid; gap: 16px; align-content: start; }
-.lateral h2 { font-size: 17px; margin-bottom: 12px; }
-
-/* ---------- CARTÃO DE EVENTO ---------- */
-.evento {
-  display: flex;
-  gap: 12px;
-  align-items: flex-start;
-  border-left: 5px solid var(--cor-categoria);
-  background: var(--fundo);
-  border-radius: 12px;
-  padding: 12px;
-  margin-bottom: 10px;
-}
-.evento-hora { font-weight: 700; min-width: 48px; }
-.evento-corpo { flex: 1; }
-.evento-corpo h3 { font-size: 16px; }
-.evento-corpo p, .evento-corpo small { color: var(--texto-suave); font-size: 14px; }
-.evento-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
-.etiqueta {
-  font-size: 12px;
-  font-weight: 600;
-  padding: 2px 10px;
-  border-radius: 999px;
-  color: var(--cor-categoria);
-  border: 1.5px solid var(--cor-categoria);
-}
-.prioridade { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
-.prioridade-alta { background: #fee2e2; color: #b91c1c; }
-.prioridade-media { background: #fef3c7; color: #b45309; }
-.prioridade-baixa { background: #dcfce7; color: #15803d; }
-.pontos {
-  font-size: 12px;
-  font-weight: 700;
-  padding: 2px 10px;
-  border-radius: 999px;
-  background: var(--pontos-fundo);
-  color: var(--pontos);
-}
-.check {
-  font: inherit;
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  border: 2px solid var(--borda);
-  background: var(--superficie);
-  color: var(--texto-suave);
-  font-size: 18px;
-  cursor: pointer;
-}
-.evento.concluido { opacity: 0.6; }
-.evento.concluido h3 { text-decoration: line-through; }
-.evento.concluido .check { background: var(--cor-principal); border-color: var(--cor-principal); color: #fff; }
-
-/* ---------- ÁREA DA FAMÍLIA ---------- */
-.codigo-convite {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  background: var(--cor-principal-clara);
-  border-radius: 12px;
-  padding: 10px 14px;
-  margin-bottom: 14px;
-}
-.codigo-convite strong { font-size: 22px; letter-spacing: 3px; color: var(--cor-principal); }
-.ranking { list-style: none; }
-.ranking li {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--borda);
-}
-.ranking li:last-child { border-bottom: none; }
-.ranking .nome { flex: 1; font-weight: 600; }
-
-/* ---------- MENU DO CELULAR (embaixo, fácil de alcançar com o polegar) ---------- */
-.menu-celular {
+/* ---------- MENU LATERAL (☰) ---------- */
+.gaveta-fundo {
   position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  z-index: 40;
+}
+.gaveta-fundo.aberto { opacity: 1; pointer-events: auto; }
+
+.gaveta {
+  position: fixed;
+  top: 0;
   bottom: 0;
   left: 0;
-  right: 0;
-  display: flex;
+  width: min(300px, 85vw);
   background: var(--superficie);
-  border-top: 1px solid var(--borda);
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
-  z-index: 10;
-}
-.menu-celular button {
-  flex: 1;
-  font: inherit;
-  font-size: 12px;
-  border: none;
-  background: transparent;
-  color: var(--texto-suave);
-  padding: 6px;
-  cursor: pointer;
-}
-.menu-celular button.ativa { color: var(--cor-principal); font-weight: 700; }
-.menu-celular span { display: block; font-size: 20px; }
-
-.botao-flutuante {
-  position: fixed;
-  right: 18px;
-  bottom: 84px;
-  width: 60px;
-  height: 60px;
-  border-radius: 50%;
-  border: none;
-  background: var(--cor-principal);
-  color: #fff;
-  font-size: 32px;
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
-  cursor: pointer;
-  z-index: 11;
-}
-
-/* ---------- MODAL (janelinha de criar/editar evento) ---------- */
-.modal {
-  border: none;
-  border-radius: 20px 20px 0 0;
-  padding: 20px;
-  width: 100%;
-  max-width: 520px;
-  max-height: 92vh;
-  margin: auto auto 0; /* no celular, gruda embaixo */
-  background: var(--superficie);
-  color: var(--texto);
-  overflow-y: auto;
-}
-.modal::backdrop { background: rgba(0, 0, 0, 0.5); }
-.modal h2 { margin-bottom: 16px; }
-.linha-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.atalhos-pontos { display: flex; gap: 8px; flex-wrap: wrap; }
-.atalhos-pontos button {
-  font: inherit;
-  font-weight: 600;
-  border: 1.5px solid var(--borda);
-  background: var(--fundo);
-  color: var(--texto);
-  border-radius: 999px;
-  padding: 6px 14px;
-  cursor: pointer;
-}
-.modal-botoes { display: flex; gap: 10px; margin-top: 8px; }
-.modal-botoes .btn { flex: 1; }
-
-/* ---------- COMPUTADOR (telas largas) ---------- */
-@media (min-width: 800px) {
-  .usuario-info { display: block; }
-  .conteudo { grid-template-columns: 2fr 1fr; padding-bottom: 40px; }
-  .menu-celular { display: none; }
-  .botao-flutuante { bottom: 24px; }
-  .modal { border-radius: 20px; margin: auto; }
-}
-/* ==========================================================
-   ETAPA 3 — estilos novos (visões semana/dia, botões dos cartões)
-   ========================================================== */
-
-.evento-lateral {
+  border-right: 1px solid var(--borda);
+  box-shadow: 6px 0 24px rgba(0, 0, 0, 0.25);
+  transform: translateX(-105%);
+  transition: transform 0.25s ease;
+  z-index: 41;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  overflow-y: auto;
+  visibility: hidden;
 }
+.gaveta.aberta { transform: none; visibility: visible; }
 
-.evento-acoes { display: flex; gap: 4px; }
-
-.btn-icone {
-  font: inherit;
-  width: 38px;
-  height: 38px;
-  border: none;
-  border-radius: 10px;
-  background: transparent;
-  cursor: pointer;
-  font-size: 16px;
-}
-.btn-icone:hover { background: var(--cor-principal-clara); }
-
-.dia-bloco { margin-bottom: 16px; }
-.dia-titulo {
-  font-size: 15px;
-  color: var(--texto-suave);
-  margin-bottom: 8px;
-}
-.dia-titulo.hoje { color: var(--cor-principal); }
-
-.vazio {
-  color: var(--texto-suave);
-  text-align: center;
-  padding: 16px 8px;
-  font-size: 14px;
-}
-
-.erro {
-  background: #fee2e2;
-  color: #b91c1c;
-  padding: 10px 12px;
-  border-radius: 10px;
-  margin-bottom: 12px;
-  font-size: 14px;
-}
-/* ==========================================================
-   ETAPA 6 — cartão da família
-   ========================================================== */
-
-#cartao-familia h3 { margin: 14px 0 8px; font-size: 15px; }
-
-.membros { list-style: none; margin-bottom: 8px; }
-.membro {
+.gaveta-topo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 0;
+  justify-content: space-between;
+  padding: 14px 16px;
   border-bottom: 1px solid var(--borda);
 }
-.membro:last-child { border-bottom: none; }
-.membro .nome { flex: 1; font-weight: 600; }
-.avatar-mini { width: 32px; height: 32px; font-size: 14px; }
-.papel {
-  font-size: 12px;
+.gaveta-lista { display: flex; flex-direction: column; gap: 2px; padding: 8px; }
+.gaveta-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  font: inherit;
   font-weight: 600;
-  padding: 2px 10px;
+  color: var(--texto);
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  padding: 10px 14px;
+  text-align: left;
+  cursor: pointer;
+}
+.gaveta-item span { flex: 1; }
+.gaveta-item:hover { background: var(--cor-principal-clara); }
+.gaveta-item.ativa { background: var(--cor-principal-clara); color: var(--cor-principal); }
+.contador {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  min-width: 22px;
+  padding: 2px 7px;
   border-radius: 999px;
-  background: var(--cor-principal-clara);
-  color: var(--cor-principal);
+  background: var(--perigo);
+  color: #fff;
+  text-align: center;
 }
-.acoes-familia { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
-/* ETAPA 7 */
-.dica { color: var(--texto-suave); font-size: 13px; }
-/* ==========================================================
-   ETAPA 8 — bolinha de conexão
-   ========================================================== */
+.contador[hidden] { display: none; }
 
-.status-conexao {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--texto-suave);
-}
-.status-conexao.ao-vivo { background: #16a34a; }
-.status-conexao.sem-conexao { background: #f59e0b; }
-/* ==========================================================
-   MELHORIAS (Parte 1) — busca, início, pontos, acabamento
-   ========================================================== */
-
-/* ---------- Barra de busca ---------- */
+/* ---------- BUSCA ---------- */
 .busca-barra {
   display: flex;
   gap: 8px;
@@ -434,10 +178,78 @@
   padding: 0 12px;
 }
 
-/* ---------- Botão de tema ---------- */
-.btn-tema { font-size: 18px; }
+/* ---------- ÁREA PRINCIPAL ---------- */
+.conteudo {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 16px 16px 120px; /* espaço embaixo para o menu do celular */
+}
 
-/* ---------- Telas Início e Pontos ---------- */
+/* ---------- CALENDÁRIO / TOPO DA TELA ---------- */
+.calendario-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.calendario-topo h2 { font-size: 18px; flex: 1; text-align: center; }
+.seta {
+  font: inherit;
+  font-size: 22px;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: var(--cor-principal-clara);
+  color: var(--cor-principal);
+  cursor: pointer;
+}
+.seta[hidden], #btn-hoje[hidden] { display: none; }
+
+.grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.semana-nomes {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--texto-suave);
+  margin-bottom: 4px;
+}
+.dia {
+  font: inherit;
+  color: var(--texto);
+  background: transparent;
+  border: none;
+  border-radius: 12px;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+}
+.dia:hover { background: var(--cor-principal-clara); }
+.dia.fora { color: var(--texto-suave); opacity: 0.45; }
+.dia.hoje { background: var(--cor-principal); color: #fff; font-weight: 700; }
+.pontinhos { display: flex; gap: 1px; }
+.pontinhos i {
+  font-style: normal;
+  font-size: 10px;
+  line-height: 1;
+}
+
+.legenda {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  margin-top: 14px;
+  font-size: 13px;
+  color: var(--texto-suave);
+}
+
+/* ---------- TELAS ---------- */
 .secao-titulo {
   font-size: 15px;
   color: var(--texto-suave);
@@ -477,6 +289,93 @@
   transition: width 0.4s ease;
 }
 
+.dia-bloco { margin-bottom: 16px; }
+.dia-titulo { font-size: 15px; color: var(--texto-suave); margin-bottom: 8px; }
+.dia-titulo.hoje { color: var(--cor-principal); }
+
+.vazio {
+  color: var(--texto-suave);
+  text-align: center;
+  padding: 16px 8px;
+  font-size: 14px;
+}
+.frase-motivadora {
+  text-align: center;
+  color: var(--cor-principal);
+  font-weight: 600;
+  padding: 0 8px 16px;
+}
+.dica { color: var(--texto-suave); font-size: 13px; }
+.erro {
+  background: #fee2e2;
+  color: #b91c1c;
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+/* ---------- CARTÃO DE TAREFA ---------- */
+.evento {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  border-left: 5px solid var(--cor-categoria);
+  background: var(--fundo);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 10px;
+}
+.evento-hora { font-weight: 700; min-width: 48px; }
+.evento-corpo { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.evento-corpo h3 { font-size: 16px; }
+.evento-corpo p, .evento-corpo small { color: var(--texto-suave); font-size: 14px; }
+.evento-meta { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+.etiqueta {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  color: var(--cor-categoria);
+  border: 1.5px solid var(--cor-categoria);
+}
+.prioridade { font-size: 12px; font-weight: 600; padding: 2px 10px; border-radius: 999px; }
+.prioridade-alta { background: #fee2e2; color: #b91c1c; }
+.prioridade-media { background: #fef3c7; color: #b45309; }
+.prioridade-baixa { background: #dcfce7; color: #15803d; }
+
+.evento-lateral { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.evento-acoes { display: flex; gap: 4px; }
+.check {
+  font: inherit;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid var(--borda);
+  background: var(--superficie);
+  color: var(--texto-suave);
+  font-size: 18px;
+  cursor: pointer;
+}
+.check:disabled { cursor: default; }
+.evento.concluido { opacity: 0.7; }
+.evento.concluido h3 { text-decoration: line-through; }
+.evento.concluido .check { background: var(--cor-principal); border-color: var(--cor-principal); color: #fff; }
+
+.btn-icone {
+  font: inherit;
+  width: 38px;
+  height: 38px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--texto);
+  cursor: pointer;
+  font-size: 16px;
+}
+.btn-icone:hover { background: var(--cor-principal-clara); }
+
+/* ---------- RANKING ---------- */
 .rank-linha {
   display: flex;
   gap: 12px;
@@ -488,84 +387,105 @@
 .rank-info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
 .rank-topo { display: flex; justify-content: space-between; align-items: center; }
 .rank-info small { color: var(--texto-suave); }
+.contagem { font-weight: 700; color: var(--cor-principal); }
 
-/* ---------- Acabamento ---------- */
-@keyframes surgir {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
+.aviso-mes {
+  background: var(--cor-principal-clara);
+  color: var(--cor-principal);
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-weight: 600;
+  margin-bottom: 10px;
 }
-.evento, .resumo-item, .rank-linha { animation: surgir 0.25s ease; }
-.cartao { transition: box-shadow 0.2s ease; }
-.botao-flutuante { transition: transform 0.15s ease; }
-.botao-flutuante:active { transform: scale(0.92); }
-
-/* Quem prefere menos movimento no aparelho: desliga animações */
-@media (prefers-reduced-motion: reduce) {
-  * { animation: none !important; transition: none !important; }
-}
-
-/* ---------- Telas bem pequenas ---------- */
-@media (max-width: 480px) {
-  .topo-conteudo { gap: 6px; }
-  .logo { font-size: 15px; }
-  .usuario { gap: 6px; }
-}
-/* ==========================================================
-   MELHORIAS (Parte 2) — sininho, toasts e aba Avisos
-   ========================================================== */
-
-/* ---------- Sininho ---------- */
-.btn-sino { position: relative; font-size: 18px; }
-.btn-sino.ativa { background: var(--cor-principal-clara); }
-.sino-contador {
-  position: absolute;
-  top: -2px;
-  right: -2px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 4px;
-  border-radius: 999px;
-  background: var(--perigo);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-}
-
-/* ---------- Toasts (avisos que surgem no topo) ---------- */
-.toasts {
-  position: fixed;
-  top: 12px;
-  left: 12px;
-  right: 12px;
-  z-index: 50;
+.historico-linha {
   display: flex;
-  flex-direction: column;
+  gap: 12px;
   align-items: center;
-  gap: 8px;
-  pointer-events: none; /* não atrapalha cliques no resto da tela */
+  padding: 10px 0;
+  border-bottom: 1px solid var(--borda);
 }
-.toast {
-  pointer-events: auto;
-  width: 100%;
-  max-width: 420px;
+.historico-linha > span { font-size: 24px; }
+.historico-linha small { color: var(--texto-suave); }
+
+/* ---------- FAMÍLIA ---------- */
+.codigo-convite {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: var(--cor-principal-clara);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+}
+.codigo-convite strong { font-size: 22px; letter-spacing: 3px; color: var(--cor-principal); }
+.membros { list-style: none; margin-bottom: 8px; }
+.membro {
   display: flex;
   align-items: center;
   gap: 10px;
-  background: var(--superficie);
-  color: var(--texto);
-  border: 1px solid var(--borda);
-  border-left: 5px solid var(--cor-principal);
-  border-radius: 12px;
-  padding: 10px 12px;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
-  animation: surgir 0.25s ease;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--borda);
+  flex-wrap: wrap;
 }
-.toast-texto { flex: 1; display: flex; flex-direction: column; min-width: 0; }
-.toast-texto span { color: var(--texto-suave); font-size: 14px; }
+.membro:last-child { border-bottom: none; }
+.membro .nome { flex: 1; font-weight: 600; min-width: 0; overflow-wrap: anywhere; }
+.papel {
+  font-size: 12px;
+  font-weight: 600;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--cor-principal-clara);
+  color: var(--cor-principal);
+}
+.acoes-familia { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 4px; }
 
-/* ---------- Aba Avisos ---------- */
+/* ---------- MEU PERFIL ---------- */
+.perfil-cabecalho {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+.perfil-cabecalho small { color: var(--texto-suave); }
+.perfil-acoes { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.perfil-papel {
+  background: var(--fundo);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  align-items: flex-start;
+}
+.perfil-foto {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+}
+.perfil-foto-botoes { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+
+/* ---------- AJUDA ---------- */
+.ajuda-topo { color: var(--texto-suave); margin-bottom: 10px; }
+.ajuda-item {
+  background: var(--fundo);
+  border-radius: 12px;
+  padding: 4px 14px;
+  margin-bottom: 8px;
+}
+.ajuda-item summary {
+  font-weight: 600;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+}
+.ajuda-item ol { padding: 0 0 12px 22px; display: flex; flex-direction: column; gap: 8px; }
+.ajuda-intro { color: var(--texto-suave); margin-bottom: 8px; }
+
+/* ---------- AVISOS ---------- */
 .aviso-quando { font-size: 13px; font-weight: 700; margin: 12px 0 4px; }
 .aviso-quando.atrasada { color: var(--perigo); }
 .aviso-quando.breve,
@@ -596,13 +516,9 @@
 }
 .linha-config input[type="checkbox"] { width: 22px; height: 22px; }
 .linha-config .btn { margin-left: 6px; }
-/* ==========================================================
-   RODADA VISUAL — menu da conta, janelas, emojis, comemoração
-   ========================================================== */
 
-/* ---------- Menu da conta ---------- */
+/* ---------- MENU DA CONTA (avatar) ---------- */
 .menu-usuario { position: relative; }
-
 .avatar-botao {
   position: relative;
   display: block;
@@ -621,7 +537,6 @@
   box-sizing: border-box;
   border: 2px solid var(--superficie);
 }
-
 .menu-painel {
   position: absolute;
   right: 0;
@@ -633,8 +548,8 @@
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   padding: 8px;
   z-index: 30;
-  animation: surgir 0.15s ease;
 }
+.menu-painel[hidden] { display: none; }
 .menu-cabecalho {
   display: flex;
   flex-direction: column;
@@ -643,7 +558,6 @@
   margin-bottom: 6px;
 }
 .menu-cabecalho small { color: var(--texto-suave); }
-
 .menu-item {
   display: flex;
   align-items: center;
@@ -659,115 +573,153 @@
   text-align: left;
   cursor: pointer;
 }
+.menu-item[hidden] { display: none; }
 .menu-item:hover { background: var(--cor-principal-clara); }
 .menu-item.perigo { color: var(--perigo); }
-
-.menu-grupo { padding: 8px 12px 10px; }
-.menu-grupo-titulo { font-size: 13px; color: var(--texto-suave); margin-bottom: 6px; }
-.seletor-fonte { display: flex; gap: 8px; }
-.seletor-fonte button {
-  flex: 1;
-  font: inherit;
-  font-weight: 600;
-  color: var(--texto);
-  background: var(--fundo);
-  border: 1.5px solid var(--borda);
-  border-radius: 10px;
-  padding: 8px 0;
-  cursor: pointer;
-}
-.seletor-fonte button[data-fonte="grande"] { font-size: 1.15em; }
-.seletor-fonte button[data-fonte="extra"] { font-size: 1.3em; }
-.seletor-fonte button.ativa {
-  border-color: var(--cor-principal);
-  background: var(--cor-principal-clara);
-  color: var(--cor-principal);
-}
 .menu-conexao { font-size: 13px; color: var(--texto-suave); padding: 4px 12px 8px; }
 
-/* ---------- Janela de confirmação ---------- */
+.status-conexao {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--texto-suave);
+}
+.status-conexao.ao-vivo { background: #16a34a; }
+.status-conexao.sem-conexao { background: #f59e0b; }
+
+/* ---------- MENU DO CELULAR (embaixo) ---------- */
+.menu-celular {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  background: var(--superficie);
+  border-top: 1px solid var(--borda);
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  z-index: 10;
+}
+.menu-celular button {
+  flex: 1;
+  font: inherit;
+  font-size: 12px;
+  border: none;
+  background: transparent;
+  color: var(--texto-suave);
+  padding: 6px;
+  cursor: pointer;
+}
+.menu-celular button.ativa { color: var(--cor-principal); font-weight: 700; }
+.menu-celular span { display: block; font-size: 20px; }
+
+.botao-flutuante {
+  position: fixed;
+  right: 18px;
+  bottom: 84px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  border: none;
+  background: var(--cor-principal);
+  color: #fff;
+  font-size: 32px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+  z-index: 11;
+  transition: transform 0.15s ease;
+}
+.botao-flutuante:active { transform: scale(0.92); }
+
+/* ---------- JANELAS (modais) ---------- */
+.modal {
+  border: none;
+  border-radius: 20px 20px 0 0;
+  padding: 20px;
+  width: 100%;
+  max-width: 520px;
+  max-height: 92vh;
+  margin: auto auto 0; /* no celular, gruda embaixo */
+  background: var(--superficie);
+  color: var(--texto);
+  overflow-y: auto;
+}
+.modal::backdrop { background: rgba(0, 0, 0, 0.5); }
+.modal h2 { margin-bottom: 16px; }
+.linha-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal-botoes { display: flex; gap: 10px; margin-top: 8px; }
+.modal-botoes .btn { flex: 1; }
+
 .modal-pequeno {
   max-width: 380px;
-  margin: auto;            /* centralizada (a do formulário gruda embaixo no celular) */
+  margin: auto; /* centralizada */
   border-radius: 20px;
 }
 .modal-pequeno p { color: var(--texto-suave); margin-bottom: 14px; }
+#dialogo-mensagem { white-space: pre-line; } /* respeita as quebras de linha */
 
-/* ---------- Emojis das categorias no calendário ---------- */
-.pontinhos { height: auto; gap: 1px; }
-.pontinhos i {
-  width: auto;
-  height: auto;
-  background: none;
-  border-radius: 0;
-  font-style: normal;
-  font-size: 10px;
-  line-height: 1;
-}
-
-/* ---------- Comemoração dos pontos ---------- */
-.celebracao {
+/* ---------- AVISOS NO TOPO (toasts) ---------- */
+.toasts {
   position: fixed;
+  top: 12px;
+  left: 12px;
+  right: 12px;
   z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   pointer-events: none;
-  transform: translate(-50%, -50%);
 }
-.celebracao-texto {
-  display: block;
-  white-space: nowrap;
-  font-size: 26px;
-  font-weight: 800;
-  color: var(--pontos);
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-  animation: subir 1.2s ease-out forwards;
-}
-.faisca {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  font-style: normal;
-  font-size: 16px;
-  animation: faisca 0.9s ease-out forwards;
-}
-@keyframes subir {
-  0% { opacity: 0; transform: translateY(0) scale(0.6); }
-  20% { opacity: 1; transform: translateY(-10px) scale(1.15); }
-  100% { opacity: 0; transform: translateY(-70px) scale(1); }
-}
-@keyframes faisca {
-  0% { opacity: 1; transform: translate(-50%, -50%) scale(0.6); }
-  100% {
-    opacity: 0;
-    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(1.2);
-  }
-}
-.pontos-total.pulsar { animation: pulsar 0.6s ease; }
-@keyframes pulsar {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.3); }
-  100% { transform: scale(1); }
-}
-/* ==========================================================
-   PONTOS MENSAIS
-   ========================================================== */
-
-#dialogo-mensagem { white-space: pre-line; } /* respeita as quebras de linha da mensagem */
-
-.aviso-mes {
-  background: var(--cor-principal-clara);
-  color: var(--cor-principal);
+.toast {
+  pointer-events: auto;
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--superficie);
+  color: var(--texto);
+  border: 1px solid var(--borda);
+  border-left: 5px solid var(--cor-principal);
   border-radius: 12px;
   padding: 10px 12px;
-  font-weight: 600;
-  margin-bottom: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25);
+  animation: surgir 0.25s ease;
+}
+.toast-texto { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.toast-texto span { color: var(--texto-suave); font-size: 14px; }
+
+/* ---------- ACABAMENTO ---------- */
+@keyframes surgir {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.evento, .resumo-item, .rank-linha { animation: surgir 0.25s ease; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
 }
 
-.historico-linha {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--borda);
+@media (max-width: 480px) {
+  .topo-conteudo { gap: 8px; }
+  .logo { font-size: 16px; }
 }
-.historico-linha > span { font-size: 24px; }
-.historico-linha small { color: var(--texto-suave); }
+
+/* ---------- COMPUTADOR (telas largas) ---------- */
+@media (min-width: 800px) {
+  .conteudo { padding-bottom: 40px; }
+  .menu-celular { display: none; }
+  .botao-flutuante { bottom: 24px; }
+  .modal { border-radius: 20px; margin: auto; }
+}
+
+.legenda li::before {
+  content: "";
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cor-categoria);
+  margin-right: 6px;
+}

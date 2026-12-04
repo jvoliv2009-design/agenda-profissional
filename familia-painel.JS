@@ -1,6 +1,7 @@
 /* ==========================================================
-   familia-painel.js — O cartão "Família" dentro da agenda
-   (nome, código de convite, membros, ações de administrador)
+   familia-painel.js — Dados da família e a tela "Família"
+   (nome, código de convite, membros, pedidos de administrador)
+   Também guarda as ferramentas de avatar (foto ou inicial).
    ========================================================== */
 
 // Guarda o que sabemos da família REAL da pessoa logada
@@ -10,19 +11,32 @@ const familiaAtual = {
   funcao: "membro",
   meuId: null,
   membros: [],
+  codigo: "",
+  pedidos: [],        // (só para administradores) membros que pediram para ser admin
+  meuPedidoEm: null,  // quando EU pedi para ser admin (ou null)
 };
 
-const elFam = {
-  nome: document.getElementById("nome-familia"),
-  blocoCodigo: document.getElementById("bloco-codigo"),
-  codigo: document.getElementById("codigo-convite"),
-  btnCopiar: document.getElementById("btn-copiar-codigo"),
-  lista: document.getElementById("lista-membros"),
-  acoesAdmin: document.getElementById("acoes-admin"),
-  btnNovoCodigo: document.getElementById("btn-novo-codigo"),
-  btnRenomear: document.getElementById("btn-renomear"),
-  btnSair: document.getElementById("btn-sair-familia"),
-};
+// ---------- AVATAR (foto ou inicial do nome) ----------
+// A foto é guardada como texto (data:image/...). Só aceitamos esse formato.
+const AVATAR_VALIDO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
+
+function avatarSeguro(avatar) {
+  if (typeof avatar !== "string" || avatar.length > 300000) return null;
+  return AVATAR_VALIDO.test(avatar) ? avatar : null;
+}
+
+// O que vai DENTRO do círculo: a foto, ou a primeira letra do nome
+function conteudoDoAvatar(nome, avatar) {
+  const foto = avatarSeguro(avatar);
+  if (foto) return `<img src="${foto}" alt="">`;
+  return escaparHTML(String(nome || "?").trim().charAt(0).toUpperCase() || "?");
+}
+
+function avatarHTML(nome, avatar, classe) {
+  return `<div class="avatar ${classe || ""}">${conteudoDoAvatar(nome, avatar)}</div>`;
+}
+
+// ---------- CARREGAR ----------
 
 // Carrega a família. Se a pessoa não tem família, manda para familia.html.
 async function carregarPainelFamilia() {
@@ -32,8 +46,10 @@ async function carregarPainelFamilia() {
   const minha = await buscarMinhaFamilia();
 
   // Não deu para saber (sem conexão, por exemplo): mostra a tela de "sem conexão"
-  
-  
+  if (minha && minha.erro) {
+    mostrarTelaSemConexao();
+    return null;
+  }
 
   // Não tem família: vai para a tela de criar ou entrar em uma
   if (!minha) {
@@ -49,23 +65,85 @@ async function carregarPainelFamilia() {
   return familiaAtual;
 }
 
-// Desenha (ou redesenha) o cartão da família
+// Atualiza os dados (membros, pedidos, código). Quem desenha a tela é o render().
 async function atualizarPainelFamilia() {
+  const membros = await buscarMembros(familiaAtual.id);
+  if (membros !== null) familiaAtual.membros = membros; // se falhou, mantém o que já tinha
+
+  const eu = familiaAtual.membros.find((m) => m.usuarioId === familiaAtual.meuId);
+  familiaAtual.meuPedidoEm = eu ? eu.pedidoAdminEm : null;
+
+  const souAdmin = familiaAtual.funcao === "admin";
+  familiaAtual.pedidos = souAdmin
+    ? familiaAtual.membros.filter((m) => m.funcao === "membro" && m.pedidoAdminEm)
+    : [];
+
+  if (souAdmin) {
+    const { data } = await buscarCodigoConvite();
+    familiaAtual.codigo = data || "";
+  } else {
+    familiaAtual.codigo = "";
+  }
+
+  atualizarContadorFamilia();
+}
+
+// Depois de mudar de papel, confere no banco qual é o meu papel agora
+async function recarregarMinhaFuncao() {
+  const minha = await buscarMinhaFamilia();
+  if (minha && !minha.erro) {
+    familiaAtual.funcao = minha.funcao;
+    familiaAtual.nome = minha.familia.nome;
+  }
+}
+
+// Bolinha de aviso no menu: quantos pedidos de administrador esperam resposta
+function atualizarContadorFamilia() {
+  const bolinha = document.getElementById("familia-contador");
+  if (!bolinha) return;
+  const n = familiaAtual.pedidos.length;
+  bolinha.textContent = String(n);
+  bolinha.hidden = n === 0;
+}
+
+// ---------- A TELA "FAMÍLIA" ----------
+function desenharFamilia() {
+  el.titulo.textContent = "Família";
   const souAdmin = familiaAtual.funcao === "admin";
 
-  elFam.nome.textContent = "👨‍👩‍👧 " + familiaAtual.nome;
-  familiaAtual.membros = await buscarMembros(familiaAtual.id);
+  const codigo = souAdmin
+    ? `<div class="codigo-convite">
+         <div><small>Código de convite</small><br><strong>${escaparHTML(familiaAtual.codigo || "--------")}</strong></div>
+         <button class="btn btn-secundario btn-pequeno" type="button" data-fam="copiar-codigo">Copiar</button>
+       </div>`
+    : "";
 
-  elFam.lista.innerHTML = familiaAtual.membros
+  const pedidos =
+    souAdmin && familiaAtual.pedidos.length > 0
+      ? `<h3 class="secao-titulo">🙋 Pedidos de administrador (${familiaAtual.pedidos.length})</h3>
+         <ul class="membros">${familiaAtual.pedidos
+           .map(
+             (m) => `<li class="membro">
+               ${avatarHTML(m.nome, m.avatar, "avatar-mini")}
+               <span class="nome">${escaparHTML(m.nome)}</span>
+               <button class="btn btn-primario btn-pequeno" type="button" data-fam="aprovar" data-id="${m.usuarioId}">Aprovar</button>
+               <button class="btn btn-secundario btn-pequeno" type="button" data-fam="recusar" data-id="${m.usuarioId}">Recusar</button>
+             </li>`
+           )
+           .join("")}</ul>`
+      : "";
+
+  const membros = familiaAtual.membros
     .map((m) => {
       const souEu = m.usuarioId === familiaAtual.meuId;
       const papel = m.funcao === "admin" ? "Admin" : "Membro";
+      // O banco só remove quem é "membro" (administradores não são removidos por aqui)
       const botaoRemover =
-        souAdmin && !souEu
-          ? `<button class="btn-icone" data-remover="${m.usuarioId}" aria-label="Remover ${escaparHTML(m.nome)}">✖</button>`
+        souAdmin && !souEu && m.funcao === "membro"
+          ? `<button class="btn-icone" type="button" data-fam="remover" data-id="${m.usuarioId}" aria-label="Remover ${escaparHTML(m.nome)}">✖</button>`
           : "";
       return `<li class="membro">
-        <div class="avatar avatar-mini">${escaparHTML(m.nome.charAt(0).toUpperCase())}</div>
+        ${avatarHTML(m.nome, m.avatar, "avatar-mini")}
         <span class="nome">${escaparHTML(m.nome)}${souEu ? " (você)" : ""}</span>
         <span class="papel">${papel}</span>
         ${botaoRemover}
@@ -73,102 +151,135 @@ async function atualizarPainelFamilia() {
     })
     .join("");
 
-  // O código e as ações de administração só aparecem para administradores
-  elFam.blocoCodigo.hidden = !souAdmin;
-  elFam.acoesAdmin.hidden = !souAdmin;
+  const acoesAdmin = souAdmin
+    ? `<div class="acoes-familia">
+         <button class="btn btn-secundario btn-pequeno" type="button" data-fam="novo-codigo">Novo código</button>
+         <button class="btn btn-secundario btn-pequeno" type="button" data-fam="renomear">Renomear</button>
+       </div>`
+    : "";
 
-  if (souAdmin) {
-    const { data } = await buscarCodigoConvite();
-    elFam.codigo.textContent = data || "--------";
-  }
+  el.conteudo.innerHTML = `
+    <h3 class="secao-titulo">👨‍👩‍👧 ${escaparHTML(familiaAtual.nome)}</h3>
+    ${codigo}
+    ${pedidos}
+    <h3 class="secao-titulo">Membros (${familiaAtual.membros.length})</h3>
+    <ul class="membros">${membros}</ul>
+    ${acoesAdmin}
+    <p><button class="btn btn-perigo btn-pequeno" type="button" data-fam="sair">Sair da família</button></p>`;
 }
 
-// ---------- CLIQUES ----------
-
-// Remover membro (botão ✖ de cada linha)
-elFam.lista.addEventListener("click", async (e) => {
-  const botao = e.target.closest("[data-remover]");
+// ---------- CLIQUES DA TELA "FAMÍLIA" ----------
+document.addEventListener("click", async (e) => {
+  const botao = e.target.closest("[data-fam]");
   if (!botao) return;
+  const acao = botao.dataset.fam;
+  const id = botao.dataset.id;
 
-  const membro = familiaAtual.membros.find((m) => m.usuarioId === botao.dataset.remover);
-  const nome = membro ? membro.nome : "este membro";
-
-  const confirmado = await confirmar({
-    titulo: "Remover da família?",
-    mensagem: `${nome} deixará de ver a agenda da família.`,
-    textoOk: "Remover",
-    perigo: true,
-  });
-  if (!confirmado) return;
-
-  const { error } = await removerMembro(botao.dataset.remover);
-  if (error) mostrarErroApp(textoDeErro(error));
-  else await atualizarPainelFamilia();
-});
-
-// Copiar código
-elFam.btnCopiar.addEventListener("click", async () => {
-  try {
-    await navigator.clipboard.writeText(elFam.codigo.textContent);
-    elFam.btnCopiar.textContent = "Copiado!";
-  } catch (erro) {
-    elFam.btnCopiar.textContent = "Copie à mão";
+  // Copiar o código
+  if (acao === "copiar-codigo") {
+    try {
+      await navigator.clipboard.writeText(familiaAtual.codigo);
+      botao.textContent = "Copiado!";
+    } catch (erro) {
+      botao.textContent = "Copie à mão";
+    }
+    setTimeout(() => {
+      if (botao.isConnected) botao.textContent = "Copiar";
+    }, 2000);
+    return;
   }
-  setTimeout(() => (elFam.btnCopiar.textContent = "Copiar"), 2000);
-});
 
-// Gerar novo código
-elFam.btnNovoCodigo.addEventListener("click", async () => {
-  const confirmado = await confirmar({
-    titulo: "Gerar novo código?",
-    mensagem: "O código antigo deixará de funcionar. Quem ainda não entrou precisará do novo.",
-    textoOk: "Gerar novo código",
-  });
-  if (!confirmado) return;
-
-  const { error } = await gerarNovoCodigo();
-  if (error) mostrarErroApp(textoDeErro(error));
-  else await atualizarPainelFamilia();
-});
-
-// Renomear família
-elFam.btnRenomear.addEventListener("click", async () => {
-  const novoNome = await perguntarTexto({
-    titulo: "Renomear família",
-    rotulo: "Novo nome da família",
-    valorInicial: familiaAtual.nome,
-    textoOk: "Salvar",
-  });
-  if (novoNome === null) return; // cancelou
-
-  const { error } = await renomearFamilia(novoNome);
-  if (error) {
-    mostrarErroApp(textoDeErro(error));
-  } else {
-    familiaAtual.nome = novoNome;
+  // Gerar novo código
+  if (acao === "novo-codigo") {
+    const confirmado = await confirmar({
+      titulo: "Gerar novo código?",
+      mensagem: "O código antigo deixará de funcionar. Quem ainda não entrou precisará do novo.",
+      textoOk: "Gerar novo código",
+    });
+    if (!confirmado) return;
+    const { error } = await gerarNovoCodigo();
+    if (error) mostrarErroApp(textoDeErro(error));
     await atualizarPainelFamilia();
+    render();
+    return;
+  }
+
+  // Renomear a família
+  if (acao === "renomear") {
+    const novoNome = await perguntarTexto({
+      titulo: "Renomear família",
+      rotulo: "Novo nome da família",
+      valorInicial: familiaAtual.nome,
+      textoOk: "Salvar",
+    });
+    if (novoNome === null) return; // cancelou
+    const { error } = await renomearFamilia(novoNome);
+    if (error) mostrarErroApp(textoDeErro(error));
+    else familiaAtual.nome = novoNome;
+    await atualizarPainelFamilia();
+    render();
+    return;
+  }
+
+  // Remover um membro
+  if (acao === "remover") {
+    const membro = familiaAtual.membros.find((m) => m.usuarioId === id);
+    const nome = membro ? membro.nome : "este membro";
+    const confirmado = await confirmar({
+      titulo: "Remover da família?",
+      mensagem: `${nome} deixará de ver a agenda da família.`,
+      textoOk: "Remover",
+      perigo: true,
+    });
+    if (!confirmado) return;
+    const { error } = await removerMembro(id);
+    if (error) mostrarErroApp(textoDeErro(error));
+    await atualizarPainelFamilia();
+    render();
+    return;
+  }
+
+  // Aprovar ou recusar pedido de administrador
+  if (acao === "aprovar" || acao === "recusar") {
+    const aprovar = acao === "aprovar";
+    const membro = familiaAtual.membros.find((m) => m.usuarioId === id);
+    const nome = membro ? membro.nome : "esta pessoa";
+    const confirmado = await confirmar({
+      titulo: aprovar ? "Aprovar pedido?" : "Recusar pedido?",
+      mensagem: aprovar
+        ? `${nome} passará a ser administradora da família e poderá gerenciar membros e o código de convite.`
+        : `${nome} continuará como membro.`,
+      textoOk: aprovar ? "Aprovar" : "Recusar",
+    });
+    if (!confirmado) return;
+    const { error } = await responderPedidoAdmin(id, aprovar);
+    if (error) mostrarErroApp(textoDeErro(error));
+    else mostrarToast(aprovar ? "✅ Pedido aprovado" : "Pedido recusado", nome, false);
+    await atualizarPainelFamilia();
+    render();
+    return;
+  }
+
+  // Sair da família
+  if (acao === "sair") {
+    const sozinho = familiaAtual.funcao === "admin" && familiaAtual.membros.length === 1;
+    const confirmado = await confirmar({
+      titulo: sozinho ? "Apagar a família?" : "Sair da família?",
+      mensagem: sozinho
+        ? "Você é a única pessoa aqui. Sair vai APAGAR a família e todas as tarefas dela."
+        : "Você deixará de ver a agenda desta família.",
+      textoOk: sozinho ? "Apagar tudo e sair" : "Sair",
+      perigo: true,
+    });
+    if (!confirmado) return;
+    const { error } = await sairDaFamilia();
+    if (error) mostrarErroApp(textoDeErro(error));
+    else window.location.href = "familia.html";
   }
 });
 
-// Sair da família
-elFam.btnSair.addEventListener("click", async () => {
-  const sozinho = familiaAtual.funcao === "admin" && familiaAtual.membros.length === 1;
-
-  const confirmado = await confirmar({
-    titulo: sozinho ? "Apagar a família?" : "Sair da família?",
-    mensagem: sozinho
-      ? "Você é o único membro. Sair vai APAGAR a família e todos os eventos dela."
-      : "Você deixará de ver a agenda desta família.",
-    textoOk: sozinho ? "Apagar tudo e sair" : "Sair",
-    perigo: true,
-  });
-  if (!confirmado) return;
-
-  const { error } = await sairDaFamilia();
-  if (error) mostrarErroApp(textoDeErro(error));
-  else window.location.href = "familia.html";
-});
-// Tela mostrada quando não foi possível carregar a agenda (sem conexão)
+// ---------- TELA DE SEM CONEXÃO ----------
+// Mostrada quando não foi possível carregar a agenda
 function mostrarTelaSemConexao() {
   const area = document.getElementById("visao-conteudo");
   const titulo = document.getElementById("titulo-periodo");
