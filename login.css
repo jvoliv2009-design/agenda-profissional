@@ -4,15 +4,19 @@
 
 .tela-login {
   min-height: 100vh;
-  display: grid;
-  place-items: center;
+  min-height: 100dvh; /* altura REAL visível (descontando a barra do navegador) */
+  display: flex;
   padding: 20px;
+  padding-top: max(20px, env(safe-area-inset-top));
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
   background: linear-gradient(160deg, var(--cor-principal-clara), var(--fundo));
 }
 
+/* margin:auto centraliza SEM cortar o topo quando o teclado abre ou a tela é baixa */
 .caixa-login {
   width: 100%;
   max-width: 400px;
+  margin: auto;
 }
 
 .caixa-login .logo-grande {
@@ -83,3 +87,58 @@
   text-align: center;
   font-weight: 700;
 }
+
+/* ==========================================================
+   Tela "Como você deseja utilizar sua agenda?" (modo.html)
+   ========================================================== */
+.caixa-login.caixa-modo { max-width: 520px; }
+
+.pergunta-modo {
+  text-align: center;
+  font-size: 20px;
+  margin: 14px 0 4px;
+}
+
+.opcoes-modo { display: flex; flex-direction: column; gap: 12px; }
+
+.opcao-modo {
+  --cor-opcao: var(--cor-principal);
+  font: inherit;
+  color: var(--texto);
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 96px;
+  padding: 14px;
+  background: var(--fundo);
+  border: 2px solid var(--borda);
+  border-radius: 16px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.opcao-modo:hover { border-color: var(--cor-opcao); box-shadow: var(--sombra); }
+.opcao-modo:active { transform: scale(0.99); }
+.opcao-modo:disabled { opacity: 0.6; cursor: default; }
+.opcao-modo.ocupado { border-color: var(--cor-opcao); }
+
+.opcao-pessoal { --cor-opcao: var(--cor-principal); }
+.opcao-familiar { --cor-opcao: var(--cat-escola); }
+
+.opcao-icone {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  font-size: 28px;
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--cor-opcao) 16%, var(--superficie));
+  border: 2px solid color-mix(in srgb, var(--cor-opcao) 35%, transparent);
+}
+.opcao-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.opcao-texto strong { font-size: 17px; color: var(--cor-opcao); }
+.opcao-texto small { color: var(--texto-suave); font-size: 14px; line-height: 1.35; }
+.opcao-texto em { font-style: normal; font-size: 12px; font-weight: 600; color: var(--cor-opcao); }
+.opcao-seta { flex: none; font-size: 28px; color: var(--cor-opcao); }

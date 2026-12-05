@@ -17,9 +17,21 @@ const AJUDA = [
     ],
   },
   {
+    id: "modo",
+    titulo: "🧭 Agenda pessoal ou agenda familiar",
+    intro: "Na primeira vez, você escolhe como quer usar a agenda. Dá para mudar depois, em “Meu perfil”.",
+    passos: [
+      "AGENDA PESSOAL: só você usa. Seus compromissos são privados e ninguém mais consegue vê-los. Não precisa criar nem entrar em família.",
+      "AGENDA FAMILIAR: você usa junto com outras pessoas, compartilhando compromissos e participando do ranking do mês.",
+      "Para ir da pessoal para a familiar: “Meu perfil” > “Quero usar uma agenda familiar”. Seus compromissos pessoais ficam guardados.",
+      "Para ir da familiar para a pessoal: “Meu perfil” > “Usar somente a agenda pessoal”. Você sai da família e passa a ter uma agenda só sua.",
+    ],
+  },
+  {
     id: "familia-criar",
     titulo: "👨‍👩‍👧 Criar ou entrar em uma família",
-    intro: "Para usar a agenda, toda pessoa precisa fazer parte de uma família (um grupo).",
+    soFamilia: true,
+    intro: "Só para quem escolheu a agenda familiar.",
     passos: [
       "Para CRIAR: na tela “Sua família”, escreva um nome e toque em “Criar família”. Você passa a ser o administrador.",
       "Para ENTRAR em uma família que já existe: peça o código de convite a um administrador, digite-o em “Entrar com um código de convite” e toque em “Entrar na família”.",
@@ -28,6 +40,7 @@ const AJUDA = [
   },
   {
     id: "convidar",
+    soFamilia: true,
     titulo: "✉️ Como convidar outras pessoas (administradores)",
     passos: [
       "Toque no menu ☰ (as três linhas, no canto esquerdo) e escolha “Família”.",
@@ -69,6 +82,7 @@ const AJUDA = [
   },
   {
     id: "ranking",
+    soFamilia: true,
     titulo: "🏆 Ranking do mês",
     passos: [
       "Abra o menu ☰ e escolha “Ranking”.",
@@ -81,7 +95,7 @@ const AJUDA = [
     id: "navegar",
     titulo: "🧭 Como navegar e procurar",
     passos: [
-      "Toque no menu ☰ para abrir a lista de telas: Início, Mês, Semana, Dia, Próximos, Avisos, Ranking, Família, Meu perfil e Ajuda.",
+      "Toque no menu ☰ para abrir a lista de telas: Início, Mês, Semana, Dia, Próximos, Avisos, Ranking, Família, Meu perfil e Ajuda. (Ranking e Família aparecem só na agenda familiar.)",
       "No Mês, na Semana e no Dia, use as setas ‹ › para mudar o período e o botão “Hoje” para voltar à data de hoje.",
       "No Mês, toque em um dia para ver as tarefas dele.",
       "Para procurar, escreva na barra “Buscar tarefas, locais, pessoas...”. Use o filtro ao lado para ver só as pendentes ou só as concluídas.",
@@ -94,12 +108,28 @@ const AJUDA = [
     passos: [
       "Quando uma tarefa está chegando, ou atrasada, aparece um aviso na tela e um número no botão ☰.",
       "Abra o menu ☰ e escolha “Avisos” para ver a lista e ajustar com quanto tempo de antecedência quer ser avisado.",
-      "Para receber notificações do aparelho, toque em “Ativar” e depois em “Permitir”. Use “Testar” para conferir.",
-      "Importante: os avisos só funcionam enquanto o aplicativo está aberto (mesmo que em segundo plano).",
+      "Para receber os avisos NO CELULAR, mesmo com o app fechado, abra “Avisos”, toque em “Ativar notificações neste aparelho” e escolha “Permitir”.",
+      "Depois toque em “Enviar notificação de teste”: ela deve aparecer em poucos segundos.",
+      "IPHONE: as notificações só funcionam com o app instalado na tela inicial (iOS 16.4 ou mais novo). Instale, abra pelo ícone e ative.",
+      "Cada aparelho tem a sua própria configuração. Ao sair da conta, o aparelho deixa de receber os avisos dela.",
+      "Os avisos mostram o título do compromisso; se preferir, ative “Esconder o título na tela bloqueada”.",
+    ],
+  },
+  {
+    id: "notificacao-nao-chega",
+    titulo: "🛎️ A notificação não chega no celular",
+    passos: [
+      "Confirme em “Avisos” que aparece “Notificações ativadas neste aparelho” e toque em “Enviar notificação de teste”.",
+      "ANDROID/SAMSUNG: abra Configurações > Aplicativos > (Chrome, Samsung Internet ou Agenda) > Notificações e deixe tudo permitido.",
+      "SAMSUNG: em Configurações > Bateria, tire o app/navegador de “Apps em suspensão” e de “Apps em suspensão profunda”, e deixe o uso de bateria como “Sem restrições”.",
+      "Modo “Não perturbe”, “Economia de energia” e o modo foco silenciam as notificações.",
+      "IPHONE: o app precisa estar instalado na tela inicial. Em Ajustes > Notificações > Agenda, deixe “Permitir notificações” ligado.",
+      "Se você trocou de aparelho ou limpou os dados do navegador, ative as notificações de novo.",
     ],
   },
   {
     id: "familia-gerir",
+    soFamilia: true,
     titulo: "🛠️ Família: administradores e membros",
     passos: [
       "Administrador: pode gerar um novo código, renomear a família, remover membros (✖) e responder aos pedidos de administrador.",
@@ -158,7 +188,8 @@ const ajudaAbertas = new Set(["conta"]);
 function desenharAjuda() {
   el.titulo.textContent = "Ajuda";
 
-  const itens = AJUDA.map((item) => {
+  const lista = AJUDA.filter((item) => !(item.soFamilia && modoPessoal()));
+  const itens = lista.map((item) => {
     const passos = item.passos.map((p) => `<li>${escaparHTML(p)}</li>`).join("");
     const intro = item.intro ? `<p class="ajuda-intro">${escaparHTML(item.intro)}</p>` : "";
     return `<details class="ajuda-item" data-ajuda="${item.id}" ${ajudaAbertas.has(item.id) ? "open" : ""}>

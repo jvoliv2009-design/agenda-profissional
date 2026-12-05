@@ -16,6 +16,51 @@ const familiaAtual = {
   meuPedidoEm: null,  // quando EU pedi para ser admin (ou null)
 };
 
+// Modo da agenda desta conta: "familiar" (como sempre foi) ou "pessoal" (só a pessoa).
+// Na agenda pessoal NÃO existe família: familiaAtual.id fica vazio e a pessoa é
+// o único "membro". Assim o resto do app continua funcionando sem mudanças.
+const agendaModo = { pessoal: false };
+function modoPessoal() {
+  return agendaModo.pessoal;
+}
+
+// Descobre qual é o modo desta conta. Devolve "pessoal", "familiar" ou null
+// (null = já mandamos a pessoa para outra tela ou mostramos "sem conexão").
+async function descobrirModoDaAgenda() {
+  const r = await buscarModoAgenda();
+  if (r.erro) {
+    mostrarTelaSemConexao();
+    return null;
+  }
+  if (r.modo === "pessoal" || r.modo === "familiar") return r.modo;
+
+  // Ainda não escolheu. Quem JÁ tem família continua no modo familiar, sem perguntar nada.
+  const minha = await buscarMinhaFamilia();
+  if (minha && minha.erro) {
+    mostrarTelaSemConexao();
+    return null;
+  }
+  if (minha) {
+    await definirModoAgenda("familiar"); // só registra a escolha; se falhar, tudo continua igual
+    return "familiar";
+  }
+
+  window.location.href = "modo.html"; // conta nova: escolher entre agenda pessoal e familiar
+  return null;
+}
+
+// Na agenda pessoal, a própria pessoa é a única "integrante"
+function atualizarMembroPessoal() {
+  const p = typeof perfilAtual !== "undefined" && perfilAtual ? perfilAtual : null;
+  familiaAtual.membros = [
+    { id: null, usuarioId: familiaAtual.meuId, funcao: "membro", pedidoAdminEm: null, nome: p ? p.nome : "Você", avatar: p ? p.avatar : null },
+  ];
+  familiaAtual.pedidos = [];
+  familiaAtual.codigo = "";
+  familiaAtual.meuPedidoEm = null;
+  atualizarContadorFamilia();
+}
+
 // ---------- AVATAR (foto ou inicial do nome) ----------
 // A foto é guardada como texto (data:image/...). Só aceitamos esse formato.
 const AVATAR_VALIDO = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
@@ -67,6 +112,10 @@ async function carregarPainelFamilia() {
 
 // Atualiza os dados (membros, pedidos, código). Quem desenha a tela é o render().
 async function atualizarPainelFamilia() {
+  if (modoPessoal()) {
+    atualizarMembroPessoal();
+    return;
+  }
   const membros = await buscarMembros(familiaAtual.id);
   if (membros !== null) familiaAtual.membros = membros; // se falhou, mantém o que já tinha
 

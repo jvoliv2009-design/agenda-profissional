@@ -20,6 +20,12 @@ async function entrar(email, senha) {
 }
 
 async function sair() {
+  // Este aparelho para de receber os avisos desta conta (precisa ser ANTES de sair)
+  if (typeof removerPushDesteAparelho === "function") {
+    try {
+      await removerPushDesteAparelho();
+    } catch (erro) {}
+  }
   await clienteSupabase.auth.signOut();
   window.location.href = "login.html";
 }
@@ -76,6 +82,8 @@ function traduzirErro(erro) {
     return "Recebemos muitas tentativas seguidas. Aguarde alguns minutos e tente novamente, por favor.";
   if (texto.includes("same password"))
     return "A nova senha precisa ser diferente da atual.";
+  if (texto.includes("could not find the function") || texto.includes("schema cache") || texto.includes("does not exist"))
+    return "Este recurso ainda não foi liberado no banco de dados. Peça a quem administra o app para aplicar a atualização do Supabase (bloco-14.sql).";
   if (texto.includes("failed to fetch") || texto.includes("network"))
     return "Não conseguimos conectar à internet. Verifique sua conexão e tente novamente.";
   return "Não foi possível concluir agora. Tente novamente em instantes. (" + original + ")";

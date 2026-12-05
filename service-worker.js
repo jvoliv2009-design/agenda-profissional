@@ -5,7 +5,7 @@
    ========================================================== */
 
 // Se você mudar a lista de arquivos, aumente este número (ex.: "4")
-const VERSAO = "3";
+const VERSAO = "4";
 const CACHE = "agenda-v" + VERSAO;
 
 // Quanto esperar a internet antes de usar a cópia guardada
@@ -21,6 +21,7 @@ const ARQUIVOS = [
   "cadrastro.html",
   "recuperar.html",
   "redefinir-senha.html",
+  "modo.html",
   "familia.html",
   "agenda.html",
   "manifest.json",
@@ -44,6 +45,9 @@ const ARQUIVOS = [
   "navegacao.js",
   "agenda.js",
   "pwa.js",
+  "modo.js",
+  "push-config.js",
+  "push.js",
   "assets/icons/icon-192.png",
   "assets/icons/icon-512.png",
   "assets/icons/icon-maskable-512.png",
@@ -134,15 +138,39 @@ async function redePrimeiro(evento) {
   }
 }
 
-// ---------- 4. CLIQUE NA NOTIFICAÇÃO: abre (ou volta para) o app ----------
+// ---------- 4. NOTIFICAÇÃO PUSH: chegou um aviso do servidor ----------
+// Isto roda MESMO com o app fechado: é o que faz a notificação aparecer no celular.
+// (Todo push precisa mostrar uma notificação; o iPhone exige isso.)
+self.addEventListener("push", (evento) => {
+  let dados = {};
+  try {
+    dados = evento.data ? evento.data.json() : {};
+  } catch (erro) {
+    dados = { corpo: evento.data ? evento.data.text() : "" };
+  }
+
+  const opcoes = {
+    body: dados.corpo || "Você tem um aviso na agenda.",
+    icon: "assets/icons/icon-192.png",
+    lang: "pt-BR",
+    data: { url: dados.url || "./agenda.html" },
+  };
+  if (dados.tag) opcoes.tag = String(dados.tag); // mesma etiqueta = substitui, não duplica
+
+  evento.waitUntil(self.registration.showNotification(dados.titulo || "🔔 Agenda Profissional", opcoes));
+});
+
+// ---------- 5. CLIQUE NA NOTIFICAÇÃO: abre (ou volta para) o app ----------
 self.addEventListener("notificationclick", (evento) => {
   evento.notification.close();
+  const destino = new URL((evento.notification.data && evento.notification.data.url) || "./agenda.html", self.registration.scope).href;
+
   evento.waitUntil(
     self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
-      for (const janela of janelas) {
-        if ("focus" in janela) return janela.focus();
-      }
-      return self.clients.openWindow("./agenda.html");
+      const doApp = janelas.filter((j) => j.url.startsWith(self.registration.scope));
+      const naAgenda = doApp.find((j) => j.url.includes("agenda.html")) || doApp[0];
+      if (naAgenda && "focus" in naAgenda) return naAgenda.focus();
+      return self.clients.openWindow(destino);
     })
   );
 });

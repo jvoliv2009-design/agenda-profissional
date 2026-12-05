@@ -41,6 +41,14 @@ async function sincronizarTudo() {
   sincronizando = true;
 
   try {
+    // Agenda pessoal: não há família para conferir, só os compromissos da própria pessoa
+    if (modoPessoal()) {
+      await atualizarPainelFamilia();
+      await recarregarTudo();
+      render();
+      return;
+    }
+
     // Sua família ainda existe? Você ainda é membro?
     const minha = await buscarMinhaFamilia();
     if (minha && minha.erro) return; // sem conexão: tentamos de novo na próxima vez
@@ -74,11 +82,24 @@ function iniciarTempoReal() {
   if (canalTempoReal) clienteSupabase.removeChannel(canalTempoReal);
   mostrarStatusConexao("CONNECTING");
 
-  canalTempoReal = clienteSupabase
-    .channel("agenda-" + familiaAtual.id)
-    // Não olhamos o CONTEÚDO do aviso: ele só significa "algo mudou, vá conferir"
-    .on("postgres_changes", { event: "*", schema: "public", table: "events" }, agendarAtualizacao)
-    .on("postgres_changes", { event: "*", schema: "public", table: "family_members" }, agendarAtualizacao)
+  // Não olhamos o CONTEÚDO do aviso: ele só significa "algo mudou, vá conferir"
+  let canal;
+  if (modoPessoal()) {
+    canal = clienteSupabase
+      .channel("agenda-pessoal-" + familiaAtual.meuId)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "personal_events", filter: "usuario_id=eq." + familiaAtual.meuId },
+        agendarAtualizacao
+      );
+  } else {
+    canal = clienteSupabase
+      .channel("agenda-" + familiaAtual.id)
+      .on("postgres_changes", { event: "*", schema: "public", table: "events" }, agendarAtualizacao)
+      .on("postgres_changes", { event: "*", schema: "public", table: "family_members" }, agendarAtualizacao);
+  }
+
+  canalTempoReal = canal
     .subscribe((status) => {
       mostrarStatusConexao(status);
       // Se a linha caiu e voltou, pode ter perdido avisos: confere tudo

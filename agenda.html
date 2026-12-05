@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f9d8a">
   <title>Agenda Profissional</title>
   <link rel="stylesheet" href="style.css">
@@ -33,8 +33,8 @@
       <button class="gaveta-item" type="button" data-visao="proximos">⏭️ <span>Próximos</span></button>
       <button class="gaveta-item" type="button" data-visao="avisos">🔔 <span>Avisos</span>
         <em class="contador" id="avisos-contador" hidden>0</em></button>
-      <button class="gaveta-item" type="button" data-visao="ranking">🏆 <span>Ranking</span></button>
-      <button class="gaveta-item" type="button" data-visao="familia">👨‍👩‍👧 <span>Família</span>
+      <button class="gaveta-item so-familiar" type="button" data-visao="ranking">🏆 <span>Ranking</span></button>
+      <button class="gaveta-item so-familiar" type="button" data-visao="familia">👨‍👩‍👧 <span>Família</span>
         <em class="contador" id="familia-contador" hidden>0</em></button>
       <button class="gaveta-item" type="button" data-visao="perfil">👤 <span>Meu perfil</span></button>
       <button class="gaveta-item" type="button" data-visao="ajuda">❓ <span>Ajuda</span></button>
@@ -106,8 +106,9 @@
     <button type="button" data-visao="inicio"><span>🏠</span>Início</button>
     <button type="button" data-visao="mes"><span>🗓️</span>Agenda</button>
     <button type="button" data-visao="avisos"><span>🔔</span>Avisos</button>
-    <button type="button" data-visao="ranking"><span>🏆</span>Ranking</button>
-    <button type="button" data-visao="familia"><span>👨‍👩‍👧</span>Família</button>
+    <button type="button" class="so-familiar" data-visao="ranking"><span>🏆</span>Ranking</button>
+    <button type="button" class="so-familiar" data-visao="familia"><span>👨‍👩‍👧</span>Família</button>
+    <button type="button" class="so-pessoal" data-visao="perfil" hidden><span>👤</span>Perfil</button>
   </nav>
 
   <!-- ===== BOTÃO "+" ===== -->
@@ -248,6 +249,8 @@
   <script src="app.JS"></script>
   <script src="auth.js"></script>
   <script src="database.js"></script>
+  <script src="push-config.js"></script>
+  <script src="push.js"></script>
   <script src="familia-painel.JS"></script>
   <script src="tempo-real.js"></script>
   <script src="notificaçoes.js"></script>

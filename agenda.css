@@ -3,6 +3,13 @@
    (cores e botões gerais ficam no style.css)
    ========================================================== */
 
+/* Largura única do app: cabeçalho, busca e conteúdo ficam sempre alinhados
+   (antes eram 1100px e 800px, o que deixava espaços estranhos ao dar zoom) */
+:root {
+  --largura-app: 820px;
+  --altura-menu: 64px; /* altura do menu de baixo, sem a área segura */
+}
+
 /* ---------- CABEÇALHO ---------- */
 .topo {
   position: sticky;
@@ -16,10 +23,11 @@
   align-items: center;
   gap: 12px;
   padding: 10px 16px;
-  max-width: 1100px;
+  padding-top: max(10px, env(safe-area-inset-top));
+  max-width: var(--largura-app);
   margin: 0 auto;
 }
-.logo { font-size: 18px; flex: 1; }
+.logo { font-size: 18px; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Botão ☰ (com o número de avisos) */
 .btn-menu {
@@ -86,7 +94,9 @@
   top: 0;
   bottom: 0;
   left: 0;
-  width: min(300px, 85vw);
+  width: min(300px, 85%);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
   background: var(--superficie);
   border-right: 1px solid var(--borda);
   box-shadow: 6px 0 24px rgba(0, 0, 0, 0.25);
@@ -144,12 +154,16 @@
 .busca-barra {
   display: flex;
   gap: 8px;
-  max-width: 1100px;
+  max-width: var(--largura-app);
   margin: 0 auto;
   padding: 0 16px 10px;
 }
 .busca-campo {
   flex: 1;
+  /* CAUSA DO PROBLEMA NO SAMSUNG/ANDROID: sem isto, o campo de busca nunca encolhia abaixo da
+     largura "natural" do <input> (~300px) e empurrava o filtro para fora da tela. A página
+     ficava mais larga que o celular e o navegador diminuía tudo para caber. */
+  min-width: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -161,6 +175,7 @@
 .busca-campo:focus-within { border-color: var(--cor-principal); }
 .busca-campo input {
   flex: 1;
+  width: 100%;
   min-width: 0;
   font: inherit;
   color: var(--texto);
@@ -170,6 +185,8 @@
   padding: 10px 0;
 }
 .busca-barra select {
+  flex: none;
+  max-width: 40%;
   font: inherit;
   color: var(--texto);
   background: var(--fundo);
@@ -180,9 +197,10 @@
 
 /* ---------- ÁREA PRINCIPAL ---------- */
 .conteudo {
-  max-width: 800px;
+  max-width: var(--largura-app);
   margin: 0 auto;
-  padding: 16px 16px 120px; /* espaço embaixo para o menu do celular */
+  /* espaço embaixo para o menu do celular + botão "+" + área segura do aparelho */
+  padding: 16px 16px calc(var(--altura-menu) + 72px + env(safe-area-inset-bottom));
 }
 
 /* ---------- CALENDÁRIO / TOPO DA TELA ---------- */
@@ -207,7 +225,7 @@
 }
 .seta[hidden], #btn-hoje[hidden] { display: none; }
 
-.grade { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.grade { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
 .semana-nomes {
   text-align: center;
   font-size: 12px;
@@ -221,7 +239,11 @@
   background: transparent;
   border: none;
   border-radius: 12px;
-  aspect-ratio: 1;
+  /* Altura proporcional à largura da tela, com limites: nunca pequeno demais para o dedo
+     e nunca um "quadradão" gigante quando a tela é larga ou está com zoom reduzido. */
+  height: clamp(40px, 11.5vw, 72px);
+  min-width: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -598,10 +620,14 @@
   background: var(--superficie);
   border-top: 1px solid var(--borda);
   padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  padding-left: max(8px, env(safe-area-inset-left));
+  padding-right: max(8px, env(safe-area-inset-right));
+  min-height: calc(var(--altura-menu) + env(safe-area-inset-bottom));
   z-index: 10;
 }
 .menu-celular button {
   flex: 1;
+  min-width: 0;
   font: inherit;
   font-size: 12px;
   border: none;
@@ -615,8 +641,8 @@
 
 .botao-flutuante {
   position: fixed;
-  right: 18px;
-  bottom: 84px;
+  right: max(18px, env(safe-area-inset-right));
+  bottom: calc(var(--altura-menu) + 20px + env(safe-area-inset-bottom));
   width: 60px;
   height: 60px;
   border-radius: 50%;
@@ -638,7 +664,9 @@
   padding: 20px;
   width: 100%;
   max-width: 520px;
-  max-height: 92vh;
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  padding-bottom: max(20px, env(safe-area-inset-bottom));
   margin: auto auto 0; /* no celular, gruda embaixo */
   background: var(--superficie);
   color: var(--texto);
@@ -661,7 +689,7 @@
 /* ---------- AVISOS NO TOPO (toasts) ---------- */
 .toasts {
   position: fixed;
-  top: 12px;
+  top: max(12px, env(safe-area-inset-top));
   left: 12px;
   right: 12px;
   z-index: 60;
@@ -707,11 +735,34 @@
 }
 
 /* ---------- COMPUTADOR (telas largas) ---------- */
-@media (min-width: 800px) {
+/* Só vale para quem usa MOUSE (computador). Um celular com zoom reduzido ou tela
+   dobrável aberta continua com o menu de baixo, que é o que o dedo alcança. */
+@media (min-width: 800px) and (hover: hover) and (pointer: fine) {
   .conteudo { padding-bottom: 40px; }
   .menu-celular { display: none; }
   .botao-flutuante { bottom: 24px; }
+}
+
+/* Janelas centralizadas (em vez de coladas embaixo) quando há espaço de sobra */
+@media (min-width: 600px) {
   .modal { border-radius: 20px; margin: auto; }
+}
+
+/* Telas bem estreitas (ou com "tamanho de exibição" grande no Samsung) */
+@media (max-width: 360px) {
+  .topo-conteudo, .busca-barra, .conteudo { padding-left: 12px; padding-right: 12px; }
+  .linha-dupla { grid-template-columns: 1fr; }
+  .evento { gap: 8px; padding: 10px; }
+  .evento-hora { min-width: 40px; }
+  .menu-celular button { font-size: 11px; padding: 6px 2px; }
+  .pontinhos i { font-size: 9px; }
+}
+
+/* Celular deitado: pouca altura, então o menu de baixo e o botão "+" ocupam menos */
+@media (max-height: 480px) and (orientation: landscape) {
+  :root { --altura-menu: 52px; }
+  .menu-celular span { font-size: 16px; display: inline; margin-right: 6px; }
+  .botao-flutuante { width: 52px; height: 52px; font-size: 28px; }
 }
 
 .legenda li::before {
@@ -723,3 +774,8 @@
   background: var(--cor-categoria);
   margin-right: 6px;
 }
+
+/* ---------- Passos numerados dentro de um bloco (ex.: instalar no iPhone) ---------- */
+.passos { padding: 0 0 4px 22px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.bloco-push { flex-direction: column; align-items: stretch; }
+.bloco-push p { margin-bottom: 8px; }

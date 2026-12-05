@@ -35,7 +35,17 @@ function desenharPerfil() {
   const souAdmin = familiaAtual.funcao === "admin";
 
   let blocoPapel;
-  if (souAdmin) {
+  let tituloPapel = "Seu papel na família";
+  let blocoModo = "";
+
+  if (modoPessoal()) {
+    // ----- Agenda pessoal: não existe papel de família -----
+    tituloPapel = "Sua agenda";
+    blocoPapel = `
+      <p>Você usa a <strong>agenda pessoal</strong>. Seus compromissos são só seus: ninguém mais consegue vê-los.</p>
+      <button class="btn btn-secundario" type="button" data-perfil="usar-familiar">👨‍👩‍👧 Quero usar uma agenda familiar</button>
+      <p class="dica">Seus compromissos pessoais ficam guardados. Você pode voltar a usá-los quando quiser.</p>`;
+  } else if (souAdmin) {
     const temOutroAdmin = familiaAtual.membros.some(
       (m) => m.funcao === "admin" && m.usuarioId !== familiaAtual.meuId
     );
@@ -57,6 +67,16 @@ function desenharPerfil() {
       <button class="btn btn-secundario" type="button" data-perfil="pedir-admin">Pedir para ser administrador</button>`;
   }
 
+  if (!modoPessoal()) {
+    blocoModo = `
+      <h3 class="secao-titulo">Modo da agenda</h3>
+      <div class="perfil-papel">
+        <p>Você usa a <strong>agenda familiar</strong>.</p>
+        <button class="btn btn-secundario" type="button" data-perfil="usar-pessoal">👤 Usar somente a agenda pessoal</button>
+        <p class="dica">Você sai da família (ela continua existindo para os outros) e passa a ter uma agenda só sua e privada.</p>
+      </div>`;
+  }
+
   el.conteudo.innerHTML = `
     <div class="perfil-cabecalho">
       ${avatarHTML(p.nome, p.avatar, "avatar-grande")}
@@ -69,8 +89,9 @@ function desenharPerfil() {
       <button class="btn btn-secundario" type="button" data-perfil="senha">🔑 Alterar senha</button>
     </div>
 
-    <h3 class="secao-titulo">Seu papel na família</h3>
-    <div class="perfil-papel">${blocoPapel}</div>`;
+    <h3 class="secao-titulo">${tituloPapel}</h3>
+    <div class="perfil-papel">${blocoPapel}</div>
+    ${blocoModo}`;
 }
 
 // ---------- EDITAR PERFIL ----------
@@ -231,6 +252,42 @@ document.addEventListener("click", async (e) => {
   const botao = e.target.closest("[data-perfil]");
   if (!botao) return;
   const acao = botao.dataset.perfil;
+
+  if (acao === "usar-familiar") {
+    const confirmado = await confirmar({
+      titulo: "Usar uma agenda familiar?",
+      mensagem: "Você vai criar uma família ou entrar em uma com um código de convite. Seus compromissos pessoais continuam guardados e privados.",
+      textoOk: "Continuar",
+    });
+    if (!confirmado) return;
+    const { error } = await definirModoAgenda("familiar");
+    if (error) return mostrarErroApp(textoDeErro(error));
+    window.location.href = "familia.html";
+    return;
+  }
+
+  if (acao === "usar-pessoal") {
+    const sozinho = familiaAtual.funcao === "admin" && familiaAtual.membros.length === 1;
+    const confirmado = await confirmar({
+      titulo: sozinho ? "Apagar a família e usar a agenda pessoal?" : "Sair da família e usar a agenda pessoal?",
+      mensagem: sozinho
+        ? "Você é a única pessoa aqui. Isso vai APAGAR a família e todas as tarefas dela. Depois você terá uma agenda pessoal, vazia e privada."
+        : "Você deixará de ver a agenda da família e passará a ter uma agenda só sua, vazia e privada. A família continua existindo para os outros.",
+      textoOk: "Sair e usar a agenda pessoal",
+      perigo: true,
+    });
+    if (!confirmado) return;
+    const saida = await sairDaFamilia();
+    if (saida.error) return mostrarErroApp(textoDeErro(saida.error));
+    const { error } = await definirModoAgenda("pessoal");
+    if (error) {
+      mostrarErroApp(textoDeErro(error));
+      window.location.href = "familia.html"; // saiu da família, mas o modo não mudou: recomeça por lá
+      return;
+    }
+    window.location.href = "agenda.html";
+    return;
+  }
 
   if (acao === "editar") return abrirEditarPerfil();
   if (acao === "senha") return abrirAlterarSenha();

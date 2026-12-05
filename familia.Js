@@ -27,6 +27,7 @@
     botaoOcupado(botao, true, "Criar família");
 
     const nome = document.getElementById("nome-familia").value.trim();
+    await definirModoAgenda("familiar"); // registra a escolha na conta (se falhar, segue como sempre foi)
     const { error } = await criarFamilia(nome);
 
     if (error) {
@@ -45,6 +46,7 @@
     botaoOcupado(botao, true, "Entrar na família");
 
     const codigo = document.getElementById("codigo-familia").value.trim();
+    await definirModoAgenda("familiar"); // registra a escolha na conta (se falhar, segue como sempre foi)
     const { data, error } = await entrarNaFamilia(codigo);
 
     if (error) {
@@ -58,4 +60,19 @@
       window.location.href = "agenda.html";
     }
   });
+
+  // 5) Prefiro usar só a agenda pessoal
+  const botaoPessoal = document.getElementById("btn-agenda-pessoal");
+  if (botaoPessoal) {
+    botaoPessoal.addEventListener("click", async () => {
+      botaoOcupado(botaoPessoal, true, "Usar só a minha agenda pessoal");
+      const { error } = await definirModoAgenda("pessoal");
+      if (error) {
+        mostrarMensagem(textoDeErro(error), "erro");
+        botaoOcupado(botaoPessoal, false, "Usar só a minha agenda pessoal");
+      } else {
+        window.location.href = "agenda.html";
+      }
+    });
+  }
 })();

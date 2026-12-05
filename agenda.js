@@ -88,6 +88,15 @@ function normalizar(texto) {
 // Busca tarefas e ranking no banco e guarda no estado.
 // Se a busca falhar (sem internet), MANTÉM o que já estava na tela.
 async function recarregarTudo() {
+  // Agenda pessoal: só os compromissos da própria pessoa, e não existe ranking
+  if (modoPessoal()) {
+    const eventos = await buscarEventosPessoais();
+    if (eventos !== null) estado.eventos = eventos;
+    estado.ranking = [];
+    atualizarAvisos();
+    return;
+  }
+
   const [eventos, ranking] = await Promise.all([
     buscarEventos(familiaAtual.id),
     buscarRanking(),
@@ -125,6 +134,10 @@ function cartaoEvento(ev, mostrarData) {
   const quemFez = ev.concluido
     ? `<small> • Concluída por ${escaparHTML(nomeDoMembro(ev.concluidoPor))}</small>`
     : "";
+  // Na agenda pessoal tudo é da própria pessoa: não precisa dizer quem criou
+  const rodape = modoPessoal()
+    ? ""
+    : `<small>Criada por ${escaparHTML(nomeDoMembro(ev.criadoPor))}</small>${quemFez}`;
 
   const botoes = [];
   if (podeEditar(ev)) {
@@ -151,7 +164,7 @@ function cartaoEvento(ev, mostrarData) {
           <span class="etiqueta">${emojiDaCategoria(ev.categoria)} ${categoria ? categoria.nome : "Outros"}</span>
           <span class="prioridade prioridade-${escaparHTML(ev.prioridade)}">${prioridade ? prioridade.nome : ""}</span>
         </div>
-        <small>Criada por ${escaparHTML(nomeDoMembro(ev.criadoPor))}</small>${quemFez}
+        ${rodape}
       </div>
       <div class="evento-lateral">
         ${botaoCheck}
@@ -186,8 +199,15 @@ function desenharInicio() {
   const percentual = deHoje.length ? Math.round((feitasHoje / deHoje.length) * 100) : 0;
 
   const atrasadas = ordenar(estado.eventos.filter((e) => !e.concluido && e.data < hoje));
-  const meu = estado.ranking.find((r) => r.usuarioId === familiaAtual.meuId);
-  const minhasNoMes = meu ? meu.tarefas : 0;
+  let minhasNoMes;
+  if (modoPessoal()) {
+    // Sem ranking: contamos aqui mesmo, no mês (fuso de Brasília) em que cada tarefa foi concluída
+    const mesAgora = mesAtualDaFamilia();
+    minhasNoMes = estado.eventos.filter((e) => e.concluido && e.concluidoEm && mesDoMomento(e.concluidoEm) === mesAgora).length;
+  } else {
+    const meu = estado.ranking.find((r) => r.usuarioId === familiaAtual.meuId);
+    minhasNoMes = meu ? meu.tarefas : 0;
+  }
 
   const dataTexto = capitalizar(
     new Date().toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" })
@@ -457,6 +477,9 @@ const VISOES = {
   busca: desenharBusca,
 };
 
+// Estas telas só existem na agenda familiar (na pessoal ficam escondidas)
+const VISOES_SO_FAMILIAR = ["ranking", "familia"];
+
 // Só estas telas usam as setas ‹ › e o botão "Hoje"
 const VISOES_COM_NAVEGACAO = ["mes", "semana", "dia"];
 
@@ -465,10 +488,13 @@ function atualizarCabecalho() {
   if (!perfilAtual) return;
   el.avatar.innerHTML = conteudoDoAvatar(perfilAtual.nome, perfilAtual.avatar);
   el.nomeUsuario.textContent = perfilAtual.nome;
-  el.funcaoUsuario.textContent = souAdmin() ? "Administrador" : "Membro";
+  el.funcaoUsuario.textContent = modoPessoal() ? "Agenda pessoal" : souAdmin() ? "Administrador" : "Membro";
 }
 
 function render() {
+  // Na agenda pessoal não existem Ranking nem Família
+  if (modoPessoal() && VISOES_SO_FAMILIAR.includes(estado.visao)) estado.visao = "inicio";
+
   document.querySelectorAll("[data-visao]").forEach((botao) => {
     if (botao.closest(".toast")) return;
     const ativa = botao.dataset.visao === estado.visao;
@@ -541,7 +567,7 @@ async function concluirTarefa(id) {
   });
   if (!confirmado) return;
 
-  const { error } = await concluirTarefaNoBanco(id);
+  const { error } = modoPessoal() ? await concluirTarefaPessoal(id) : await concluirTarefaNoBanco(id);
   if (error) mostrarErroApp(textoDeErro(error));
   else mostrarToast("✅ Tarefa concluída!", fraseMotivadora(), false);
 
@@ -555,13 +581,15 @@ async function excluirEvento(id) {
 
   const confirmado = await confirmar({
     titulo: "Excluir tarefa?",
-    mensagem: `"${ev.titulo}" será apagada para toda a família.`,
+    mensagem: modoPessoal()
+      ? `"${ev.titulo}" será apagada da sua agenda.`
+      : `"${ev.titulo}" será apagada para toda a família.`,
     textoOk: "Excluir",
     perigo: true,
   });
   if (!confirmado) return;
 
-  const { error } = await excluirEventoNoBanco(id);
+  const { error } = modoPessoal() ? await excluirEventoPessoal(id) : await excluirEventoNoBanco(id);
   if (error) mostrarErroApp(textoDeErro(error));
   await recarregarTudo();
   render();
@@ -620,9 +648,16 @@ el.form.addEventListener("submit", async (e) => {
   const botao = el.form.querySelector("button[type=submit]");
   botaoOcupado(botao, true, "Salvar");
 
-  const resposta = estado.editandoId
-    ? await atualizarEvento(estado.editandoId, dados)
-    : await criarEvento(familiaAtual.id, dados);
+  let resposta;
+  if (modoPessoal()) {
+    resposta = estado.editandoId
+      ? await atualizarEventoPessoal(estado.editandoId, dados)
+      : await criarEventoPessoal(dados);
+  } else {
+    resposta = estado.editandoId
+      ? await atualizarEvento(estado.editandoId, dados)
+      : await criarEvento(familiaAtual.id, dados);
+  }
 
   botaoOcupado(botao, false, "Salvar");
 
@@ -654,6 +689,7 @@ document.addEventListener("click", (e) => {
 
   if (alvo.dataset.visao) {
     if (!VISOES[alvo.dataset.visao]) return;
+    if (modoPessoal() && VISOES_SO_FAMILIAR.includes(alvo.dataset.visao)) return;
     limparBusca(); // trocar de tela encerra a busca
     estado.visao = alvo.dataset.visao;
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -678,9 +714,22 @@ async function iniciar() {
   const usuario = await exigirLogin();
   if (!usuario) return;
 
-  // 2) Precisa ter uma família (senão vai para familia.html)
-  const familia = await carregarPainelFamilia();
-  if (!familia) return;
+  // 2) Qual é o modo desta conta? (conta nova vai para a tela de escolha: modo.html)
+  const modo = await descobrirModoDaAgenda();
+  if (!modo) return;
+  agendaModo.pessoal = modo === "pessoal";
+  aplicarModoNaTela();
+
+  if (modoPessoal()) {
+    // Agenda pessoal: não existe família, a pessoa é o único "integrante"
+    familiaAtual.id = null;
+    familiaAtual.funcao = "membro";
+    familiaAtual.meuId = usuario.id;
+  } else {
+    // Agenda familiar: precisa ter uma família (senão vai para familia.html), como sempre foi
+    const familia = await carregarPainelFamilia();
+    if (!familia) return;
+  }
 
   // 3) Preenche as listas do formulário usando o config.JS
   el.campoCategoria.innerHTML = CONFIG.categorias
@@ -699,6 +748,7 @@ async function iniciar() {
     avatar: perfil ? perfil.avatar : null,
   };
   estado.nomeCurto = perfilAtual.nome.split(" ")[0];
+  if (modoPessoal()) atualizarMembroPessoal();
   atualizarCabecalho();
 
   // 5) Busca os dados REAIS no banco e desenha
@@ -712,8 +762,20 @@ async function iniciar() {
   // 7) Liga os avisos de tarefas
   iniciarNotificacoes();
 
-  // 8) Liga o fechamento mensal do ranking
-  iniciarFechamento();
+  // 8) Liga o fechamento mensal do ranking (só existe na agenda familiar)
+  if (!modoPessoal()) iniciarFechamento();
+
+  // 9) Notificações no celular (push): confere se este aparelho continua inscrito
+  atualizarEstadoPush().then(revalidarPush).then(atualizarEstadoPush);
+}
+
+// Esconde o que é só da família (ou só da agenda pessoal) e ajusta os textos
+function aplicarModoNaTela() {
+  const pessoal = modoPessoal();
+  document.body.classList.toggle("modo-pessoal", pessoal);
+  document.querySelectorAll(".so-familiar").forEach((b) => (b.hidden = pessoal));
+  document.querySelectorAll(".so-pessoal").forEach((b) => (b.hidden = !pessoal));
+  if (pessoal) el.campoBusca.placeholder = "Buscar tarefas...";
 }
 
 iniciar();

@@ -1,0 +1,4 @@
+# Só o necessário para publicar a função pelo terminal.
+# A função confere o próprio segredo/login, por isso o JWT automático fica desligado.
+[functions.enviar-lembretes]
+verify_jwt = false

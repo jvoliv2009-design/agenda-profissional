@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f9d8a">
   <title>Sua família — Agenda Profissional</title>
   <link rel="stylesheet" href="style.css">
@@ -20,7 +20,7 @@
 
   <main class="caixa-login cartao">
     <h1 class="logo-grande">👨‍👩‍👧 Sua família</h1>
-    <p class="subtitulo">Para usar a agenda, crie uma família ou entre em uma.</p>
+    <p class="subtitulo">Para usar a agenda em grupo, crie uma família ou entre em uma.</p>
 
     <p id="mensagem" hidden></p>
 
@@ -44,6 +44,12 @@
       </div>
       <button class="btn btn-secundario btn-grande" type="submit">Entrar na família</button>
     </form>
+
+    <p class="divisor"><span>ou</span></p>
+
+    <!-- Preferiu não usar família -->
+    <button class="btn btn-secundario btn-grande" id="btn-agenda-pessoal" type="button">Usar só a minha agenda pessoal</button>
+    <p class="dica texto-centro">Sua agenda individual e privada, sem precisar de família.</p>
 
     <div class="links-login">
       <button class="btn btn-perigo btn-pequeno" id="btn-sair" type="button">Sair da conta</button>

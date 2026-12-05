@@ -12,7 +12,7 @@ const ANTECEDENCIAS = [
   { minutos: 120, nome: "2 horas" },
   { minutos: 1440, nome: "1 dia" },
 ];
-const CONFIG_AVISOS_PADRAO = { ativos: true, antecedencia: 30, escopo: "todos" };
+const CONFIG_AVISOS_PADRAO = { ativos: true, antecedencia: 30, escopo: "todos", ocultarTitulo: false };
 
 let aviseiComAbaEscondida = false;
 
@@ -28,6 +28,7 @@ function lerConfigAvisos() {
   if (!ANTECEDENCIAS.some((a) => a.minutos === cfg.antecedencia)) cfg.antecedencia = 30;
   if (cfg.escopo !== "todos" && cfg.escopo !== "meus") cfg.escopo = "todos";
   cfg.ativos = Boolean(cfg.ativos);
+  cfg.ocultarTitulo = Boolean(cfg.ocultarTitulo);
   return cfg;
 }
 
@@ -264,8 +265,11 @@ function anunciar(novos) {
   mensagens.forEach((m) => {
     if (document.hidden) {
       aviseiComAbaEscondida = true;
-      // No celular, a notificação ganha uma frase de incentivo
-      mostrarNotificacaoSistema(m.titulo, `${m.corpo}\n${fraseMotivadora()}`, m.chave);
+      // Com push ativo, quem avisa é o servidor (senão a notificação chegaria duas vezes)
+      if (!pushAtivoNesteAparelho()) {
+        // No celular, a notificação ganha uma frase de incentivo
+        mostrarNotificacaoSistema(m.titulo, `${m.corpo}\n${fraseMotivadora()}`, m.chave);
+      }
     } else {
       mostrarToast(m.titulo, m.corpo);
     }
@@ -301,41 +305,54 @@ function desenharAvisos() {
     (a) => `<option value="${a.minutos}" ${a.minutos === cfg.antecedencia ? "selected" : ""}>${a.nome}</option>`
   ).join("");
 
+  // Push (celular) disponível? Se não, mostramos o aviso local de antes, só com o app aberto.
+  const pushUsavel = pushEstado.carregado && pushEstado.configurado && (pushEstado.suportado || pushEstado.precisaInstalar);
   const permissao = notificacoesDisponiveis() ? Notification.permission : "indisponivel";
-  const botaoAtivar =
-    permissao === "default"
-      ? '<button class="btn btn-secundario btn-pequeno" data-acao="ativar-notificacoes">Ativar</button>'
-      : "";
-  const botaoTestar =
-    permissao === "granted"
-      ? '<button class="btn btn-secundario btn-pequeno" data-acao="testar-notificacao">Testar</button>'
-      : "";
+  let blocoLocal = "";
+  if (!pushUsavel && notificacoesDisponiveis()) {
+    const botaoAtivar =
+      permissao === "default"
+        ? '<button class="btn btn-secundario btn-pequeno" data-acao="ativar-notificacoes">Ativar</button>'
+        : "";
+    const botaoTestar =
+      permissao === "granted"
+        ? '<button class="btn btn-secundario btn-pequeno" data-acao="testar-notificacao">Testar</button>'
+        : "";
+    blocoLocal = `
+      <div class="linha-config">
+        <span>Avisos do navegador (só com o app aberto): <strong>${textoDaPermissao()}</strong></span>
+        <span>${botaoAtivar}${botaoTestar}</span>
+      </div>`;
+  }
+
+  const linhaEscopo = modoPessoal()
+    ? ""
+    : `<label class="linha-config">
+        <span>Avisar sobre</span>
+        <select id="cfg-escopo">
+          <option value="todos" ${cfg.escopo === "todos" ? "selected" : ""}>Todos os eventos da família</option>
+          <option value="meus" ${cfg.escopo === "meus" ? "selected" : ""}>Só os que eu criei</option>
+        </select>
+      </label>`;
 
   html += `
+    <h3 class="secao-titulo">📲 Notificações no celular</h3>
+    <div class="config-avisos">${htmlNotificacoesPush()}</div>
+
     <h3 class="secao-titulo">⚙️ Configurar avisos</h3>
     <div class="config-avisos">
       <label class="linha-config">
-        <span>Me avisar enquanto o app estiver aberto</span>
+        <span>Receber avisos dos compromissos</span>
         <input type="checkbox" id="cfg-ativos" ${cfg.ativos ? "checked" : ""}>
       </label>
       <label class="linha-config">
         <span>Avisar com antecedência de</span>
         <select id="cfg-antecedencia">${opcoesAntecedencia}</select>
       </label>
-      <label class="linha-config">
-        <span>Avisar sobre</span>
-        <select id="cfg-escopo">
-          <option value="todos" ${cfg.escopo === "todos" ? "selected" : ""}>Todos os eventos da família</option>
-          <option value="meus" ${cfg.escopo === "meus" ? "selected" : ""}>Só os que eu criei</option>
-        </select>
-      </label>
-      <div class="linha-config">
-        <span>Notificações do navegador: <strong>${textoDaPermissao()}</strong></span>
-        <span>${botaoAtivar}${botaoTestar}</span>
-      </div>
-      <p class="dica">Estas opções valem só para este aparelho. As notificações do navegador aparecem quando
-      você está em outra aba, e o título dos eventos pode aparecer na tela bloqueada.
-      Os avisos só funcionam com o app aberto.</p>
+      ${linhaEscopo}
+      ${blocoLocal}
+      <p class="dica">Estas opções valem só para este aparelho. Os avisos mostram o título do compromisso,
+      que pode aparecer na tela bloqueada${pushEstado.inscrito ? " (você pode esconder o título acima)" : ""}.</p>
     </div>`;
 
   el.conteudo.innerHTML = html;
@@ -344,13 +361,15 @@ function desenharAvisos() {
 // Mudou uma configuração
 document.addEventListener("change", (e) => {
   const id = e.target.id;
-  if (id !== "cfg-ativos" && id !== "cfg-antecedencia" && id !== "cfg-escopo") return;
+  if (!["cfg-ativos", "cfg-antecedencia", "cfg-escopo", "cfg-ocultar-titulo"].includes(id)) return;
 
   const cfg = lerConfigAvisos();
   if (id === "cfg-ativos") cfg.ativos = e.target.checked;
   if (id === "cfg-antecedencia") cfg.antecedencia = Number(e.target.value);
   if (id === "cfg-escopo") cfg.escopo = e.target.value;
+  if (id === "cfg-ocultar-titulo") cfg.ocultarTitulo = e.target.checked;
   salvarConfigAvisos(cfg);
+  sincronizarPushConfig(); // o servidor também precisa saber (ele é quem avisa com o app fechado)
 
   atualizarAvisos();
   render();

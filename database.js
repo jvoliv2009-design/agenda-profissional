@@ -46,6 +46,103 @@ async function atualizarMeuPerfil(usuarioId, campos) {
   return resposta;
 }
 
+// ---------- MODO DA AGENDA (pessoal ou familiar) ----------
+
+// Devolve { modo: "pessoal" | "familiar" | null }  (null = a pessoa ainda não escolheu)
+// ou { erro: true } se não deu para saber (sem conexão, por exemplo).
+async function buscarModoAgenda() {
+  const { data: sessao } = await clienteSupabase.auth.getSession();
+  if (!sessao.session) return { modo: null };
+
+  const { data, error } = await clienteSupabase
+    .from("agenda_preferencias")
+    .select("modo")
+    .eq("usuario_id", sessao.session.user.id)
+    .maybeSingle();
+
+  if (error) {
+    // Se a atualização do banco (bloco-14.sql) ainda não foi aplicada, a tabela não existe.
+    // Nesse caso o app continua funcionando como sempre funcionou (agenda familiar).
+    const semTabela =
+      error.code === "PGRST205" || error.code === "42P01" ||
+      /could not find the table|does not exist|schema cache/i.test(error.message || "");
+    if (semTabela) return { modo: "familiar", semBanco: true };
+    console.error("Erro ao buscar o modo da agenda:", error.message);
+    return { erro: true };
+  }
+  return { modo: data ? data.modo : null };
+}
+
+async function definirModoAgenda(modo) {
+  return await clienteSupabase.rpc("definir_modo_agenda", { p_modo: modo });
+}
+
+// ---------- COMPROMISSOS PESSOAIS (agenda pessoal: só o dono vê) ----------
+
+function paraEventoPessoal(linha) {
+  return {
+    id: linha.id,
+    titulo: linha.titulo,
+    descricao: linha.descricao,
+    data: linha.data,
+    horario: linha.horario ? linha.horario.slice(0, 5) : "",
+    local: linha.local,
+    categoria: linha.categoria,
+    prioridade: linha.prioridade,
+    concluido: linha.concluido,
+    concluidoPor: linha.concluido ? linha.usuario_id : null,
+    concluidoEm: linha.concluido_em,
+    criadoPor: linha.usuario_id,
+  };
+}
+
+async function buscarEventosPessoais() {
+  const { data, error } = await clienteSupabase
+    .from("personal_events")
+    .select("id, usuario_id, titulo, descricao, data, horario, local, categoria, prioridade, concluido, concluido_em")
+    .order("data", { ascending: true });
+
+  if (error) {
+    console.error("Erro ao buscar compromissos pessoais:", error.message);
+    return null;
+  }
+  return data.map(paraEventoPessoal);
+}
+
+// Não enviamos usuario_id: o banco usa o da pessoa logada (ninguém cria em nome de outro).
+async function criarEventoPessoal(dados) {
+  return await clienteSupabase
+    .from("personal_events")
+    .insert(paraLinhaDoBanco(dados))
+    .select("id")
+    .single();
+}
+
+async function atualizarEventoPessoal(id, dados) {
+  const resposta = await clienteSupabase
+    .from("personal_events")
+    .update(paraLinhaDoBanco(dados))
+    .eq("id", id)
+    .select("id");
+
+  if (!resposta.error && resposta.data.length === 0) {
+    return { data: null, error: { code: "P0001", message: "Este compromisso não pode ser alterado: tarefas concluídas ficam travadas." } };
+  }
+  return resposta;
+}
+
+async function excluirEventoPessoal(id) {
+  const resposta = await clienteSupabase.from("personal_events").delete().eq("id", id).select("id");
+  if (!resposta.error && resposta.data.length === 0) {
+    return { data: null, error: { code: "P0001", message: "Este compromisso não pode ser excluído. Tarefas concluídas ficam travadas." } };
+  }
+  return resposta;
+}
+
+async function concluirTarefaPessoal(id) {
+  return await clienteSupabase.rpc("concluir_tarefa_pessoal", { p_evento: id });
+}
+
 // ---------- FAMÍLIA: LEITURA ----------
 
 // Devolve { funcao, familia }, ou null se a pessoa NÃO tem família,

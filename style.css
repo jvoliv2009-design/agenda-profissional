@@ -75,12 +75,25 @@
   padding: 0;
 }
 
+/* Impede que o Samsung Internet / Chrome / iOS "inflem" o texto por conta própria
+   (causa comum de tela que parece ampliada demais). NÃO bloqueia o zoom do usuário. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+img, svg, video { max-width: 100%; }
+
 body {
   font-family: var(--fonte);
   background: var(--fundo);
   color: var(--texto);
   line-height: 1.5;
   font-size: 16px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  /* Em celulares com "notch"/cantos arredondados (viewport-fit=cover) */
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
 }
 
 /* ---- Cores das categorias (usadas em cartões e bolinhas) ---- */
@@ -119,7 +132,7 @@ body {
 .btn-grande { width: 100%; }
 
 /* ---- Campos de formulário ---- */
-.campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.campo { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; min-width: 0; }
 .campo label { font-weight: 600; font-size: 14px; }
 .campo input,
 .campo select,
@@ -131,7 +144,14 @@ body {
   border-radius: 10px;
   padding: 12px;
   min-height: 48px;
+  /* Campos de data/hora no Android têm largura "própria" e estouravam a tela,
+     fazendo o navegador diminuir tudo (interface pequena demais). */
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
 }
+.campo input[type="date"],
+.campo input[type="time"] { -webkit-appearance: none; appearance: none; }
 .campo input:focus,
 .campo select:focus,
 .campo textarea:focus {
@@ -172,3 +192,5 @@ body {
   font-weight: 600;
   padding: 6px 12px;
 }
+
+.texto-centro { text-align: center; margin-top: 8px; }
